@@ -261,16 +261,6 @@ export function maxOverPower(chart: Chart): number {
   return (chart.const + 3) * 5
 }
 
-/**
- * 譜面に OP を表示すべきか。
- * 未プレイ・定数不明・ULTIMA を持つ曲の MASTER では表示しない。
- */
-export function showOverPower(chart: Chart): boolean {
-  if (!chart.played || chart.isConstUnknown) return false
-  if (chart.diff === 'MAS' && chart.hasUltima) return false
-  return true
-}
-
 /** ランプ (AJC > AJ > FC > -) */
 export function lampLabel(chart: Chart): string {
   if (chart.score >= 1010000) return 'AJC'

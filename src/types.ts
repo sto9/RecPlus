@@ -144,10 +144,8 @@ export interface Chart {
   isFullcombo: boolean
   isAlljustice: boolean
   played: boolean
-  // OP 表示用 (同一曲の MAS/ULT を横断した値。未プレイ・定数なしは null)
-  masterOp: number | null
-  ultimaOp: number | null
-  // 各難易度の理論値 OP (定数が入っていれば算出、無ければ null)
-  masterTheoreticalOp: number | null
-  ultimaTheoreticalOp: number | null
+  // 単曲 OVER POWER (難易度ごとに独立して算出。未プレイ・定数なしは null)
+  op: number | null
+  // 理論値 (AJC) 時の OP (定数が入っていれば算出、無ければ null)
+  theoreticalOp: number | null
 }

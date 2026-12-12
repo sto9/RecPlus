@@ -162,8 +162,6 @@ export function buildCharts(
     const hasUltima = !!song.data.ULT
     const hasMaster = !!song.data.MAS
 
-    // まず曲内の MAS/ULT の Chart を組み立てる
-    const built: Partial<Record<TargetDiff, Chart>> = {}
     for (const diff of TARGET_DIFFS) {
       const data = song.data[diff]
       if (!data) continue
@@ -172,7 +170,7 @@ export function buildCharts(
         recordMap.get(`${song.meta.id}__${diff}`) ??
         titleMap.get(`${song.meta.title}__${diff}`)
       const played = !!rec
-      built[diff] = {
+      const chart: Chart = {
         id: song.meta.id,
         title: song.meta.title,
         genre: song.meta.genre,
@@ -195,31 +193,15 @@ export function buildCharts(
         isFullcombo: rec ? truthy(rec.is_fullcombo) : false,
         isAlljustice: rec ? truthy(rec.is_alljustice) : false,
         played,
-        masterOp: null,
-        ultimaOp: null,
-        masterTheoreticalOp: null,
-        ultimaTheoreticalOp: null,
+        op: null,
+        theoreticalOp: null,
       }
-    }
-
-    // 曲横断の OP を計算 (プレイ済みかつ定数が入っている譜面。暫定定数も対象)
-    const opOf = (ch?: Chart): number | null =>
-      ch && ch.played && ch.const > 0 ? calcOverPower(ch) : null
-    const theoOf = (ch?: Chart): number | null =>
-      ch && ch.const > 0 ? maxOverPower(ch) : null
-    const masterOp = opOf(built.MAS)
-    const ultimaOp = opOf(built.ULT)
-    const masterTheoreticalOp = theoOf(built.MAS)
-    const ultimaTheoreticalOp = theoOf(built.ULT)
-
-    for (const diff of TARGET_DIFFS) {
-      const ch = built[diff]
-      if (!ch) continue
-      ch.masterOp = masterOp
-      ch.ultimaOp = ultimaOp
-      ch.masterTheoreticalOp = masterTheoreticalOp
-      ch.ultimaTheoreticalOp = ultimaTheoreticalOp
-      charts.push(ch)
+      // OP は MAS / ULT それぞれ独立に計算する (定数が入っている譜面のみ。暫定定数も対象)
+      if (chart.const > 0) {
+        chart.theoreticalOp = maxOverPower(chart)
+        if (played) chart.op = calcOverPower(chart)
+      }
+      charts.push(chart)
     }
   }
   return charts
