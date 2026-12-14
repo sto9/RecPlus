@@ -34,14 +34,14 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), tailwindcss(), googleAnalytics()],
-  // nurunchu.com/recplus/ 配下で配信する(Cloudflare Workers + Static Assets、wrangler.jsonc)
-  base: '/recplus/',
+  // recplus.nurunchu.com のルートで配信する(Cloudflare Workers + Static Assets、wrangler.jsonc)
+  base: '/',
   build: {
     outDir: 'dist',
     emptyOutDir: true,
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'worker/**/*.test.ts'],
   },
 })

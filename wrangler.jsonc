@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // nurunchu.com/recplus/* で rec+ を配信する(全体構成は ../nurunchu.com/homepage/docs/DESIGN.md §2)
+  // recplus.nurunchu.com で rec+ を配信する(全体構成は ../CLAUDE.md)
   "name": "nurunchu-recplus",
   "main": "worker/index.ts",
   "compatibility_date": "2026-08-01",
@@ -9,6 +9,10 @@
     "binding": "ASSETS"
   },
   "routes": [
+    // カスタムドメイン(DNS レコードと証明書は deploy 時に自動で作られる)
+    { "pattern": "recplus.nurunchu.com", "custom_domain": true },
+    // 旧 URL(nurunchu.com/recplus/*)。worker/index.ts が新ドメインへ 301 する。
+    // 旧 URL へのアクセスが無くなったら、この 2 行と worker/index.ts の LEGACY_* を消す。
     { "pattern": "nurunchu.com/recplus", "zone_name": "nurunchu.com" },
     { "pattern": "nurunchu.com/recplus/*", "zone_name": "nurunchu.com" }
   ],

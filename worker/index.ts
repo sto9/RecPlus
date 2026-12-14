@@ -1,33 +1,33 @@
-// nurunchu.com/recplus/* で dist/ の静的アセットを配信する Worker。
-// Vite は base '/recplus/' でビルドするが dist/ 内はルート相対なので、プレフィックスを剥がして引く。
-// 未知のパスは index.html にフォールバックする(ホームページ Worker と同じ方式)。
+// recplus.nurunchu.com で dist/ の静的アセットを配信する Worker。
+// パスがアセットに一致するリクエストは Worker を通らずに配信されるので、ここに届くのは次の 2 つだけ:
+//   - 旧 URL (nurunchu.com/recplus/*) → 新ドメインへ 301
+//   - アセットに無いパス              → トップページを返す
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> }
 }
 
-const BASE = '/recplus'
+const ORIGIN = 'https://recplus.nurunchu.com'
 
-/** アセット側が返すリダイレクト(/index.html → / など)は剥がしたプレフィックスを付け直す */
-function withPrefix(res: Response): Response {
-  const location = res.headers.get('Location')
-  if (res.status < 300 || res.status >= 400 || !location?.startsWith('/')) return res
-  const headers = new Headers(res.headers)
-  headers.set('Location', `${BASE}${location === '/' ? '/' : location}`)
-  return new Response(null, { status: res.status, headers })
+/** 旧 URL (nurunchu.com/recplus/*) を受けるホストと、そのベースパス */
+const LEGACY_HOSTS = new Set(['nurunchu.com', 'www.nurunchu.com'])
+const LEGACY_BASE = '/recplus'
+
+/** 旧 URL に対応する新 URL。旧 URL でなければ null */
+export function legacyRedirectUrl(url: URL): string | null {
+  if (!LEGACY_HOSTS.has(url.hostname)) return null
+  const { pathname } = url
+  const isUnderBase = pathname === LEGACY_BASE || pathname.startsWith(`${LEGACY_BASE}/`)
+  const path = isUnderBase ? pathname.slice(LEGACY_BASE.length) : pathname
+  return `${ORIGIN}${path || '/'}${url.search}`
 }
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url)
-    if (url.pathname === BASE) {
-      // 相対 URL の解決基準を揃えるため末尾スラッシュ付きへ
-      url.pathname = `${BASE}/`
-      return Response.redirect(url.toString(), 301)
-    }
-    url.pathname = url.pathname.slice(BASE.length) || '/'
-    const res = await env.ASSETS.fetch(new Request(url, req))
-    if (res.status !== 404) return withPrefix(res)
+    const redirectTo = legacyRedirectUrl(url)
+    if (redirectTo) return Response.redirect(redirectTo, 301)
+
     url.pathname = '/'
-    return withPrefix(await env.ASSETS.fetch(new Request(url, req)))
+    return env.ASSETS.fetch(new Request(url, req))
   },
 }
