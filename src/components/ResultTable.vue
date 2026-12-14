@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import type { Chart, SortDir, SortKey } from '../types'
-import {
-  ajRate,
-  formatDuration,
-  lampLabel,
-  levelLabel,
-  maxRate,
-  scoreRank,
-} from '../filters'
+import { ajRate, formatDuration, lampLabel, levelLabel, maxRate, scoreRank } from '../filters'
 
 /** OP 値を小数2桁へ。null は '-'。 */
 function opStr(op: number | null): string {
@@ -90,7 +83,10 @@ function rankClass(rank: string): string {
               @click="emit('sort', col.key)"
             >
               <span>{{ col.label }}</span>
-              <span class="text-[10px]" :class="sortKey === col.key ? 'text-accent-500' : 'text-slate-300'">
+              <span
+                class="text-[10px]"
+                :class="sortKey === col.key ? 'text-accent-500' : 'text-slate-300'"
+              >
                 {{ arrow(col.key) }}
               </span>
             </button>
@@ -126,7 +122,13 @@ function rankClass(rank: string): string {
           </td>
           <td
             class="px-2 py-2 text-center tabular-nums"
-            :class="!c.const ? 'text-slate-400' : c.isConstUnknown ? 'italic text-rose-600' : 'text-slate-600'"
+            :class="
+              !c.const
+                ? 'text-slate-400'
+                : c.isConstUnknown
+                  ? 'italic text-rose-600'
+                  : 'text-slate-600'
+            "
             :title="c.const && c.isConstUnknown ? '譜面定数は未確定です' : ''"
           >
             {{ c.const ? c.const.toFixed(1) : '?' }}
@@ -170,7 +172,11 @@ function rankClass(rank: string): string {
           </td>
           <td
             class="px-2 py-2 text-right tabular-nums"
-            :title="c.statMaxCount != null ? `${fmtCount(c.statMaxCount)} / ${fmtCount(c.statPlayCount)} 人` : ''"
+            :title="
+              c.statMaxCount != null
+                ? `${fmtCount(c.statMaxCount)} / ${fmtCount(c.statPlayCount)} 人`
+                : ''
+            "
           >
             <div class="font-semibold text-amber-600">{{ fmtRate(maxRate(c)) }}</div>
             <div v-if="c.statMaxCount != null" class="text-[11px] text-slate-400">
@@ -179,7 +185,11 @@ function rankClass(rank: string): string {
           </td>
           <td
             class="px-2 py-2 text-right tabular-nums"
-            :title="c.statAjCount != null ? `${fmtCount(c.statAjCount)} / ${fmtCount(c.statPlayCount)} 人` : ''"
+            :title="
+              c.statAjCount != null
+                ? `${fmtCount(c.statAjCount)} / ${fmtCount(c.statPlayCount)} 人`
+                : ''
+            "
           >
             <div class="font-semibold text-yellow-600">{{ fmtRate(ajRate(c)) }}</div>
             <div v-if="c.statAjCount != null" class="text-[11px] text-slate-400">

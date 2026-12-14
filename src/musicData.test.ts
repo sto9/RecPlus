@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { mergeSongData, parseCsv, parseStatsCsv, sdvxChartUrl } from './musicData'
 import type { Song } from './types'
 
@@ -37,7 +37,9 @@ describe('parseStatsCsv', () => {
   })
 
   it('列の並びが変わっても列名で読む', () => {
-    const map = parseStatsCsv('song_id,combo_aj,combo_ajc,rank_max,player_count,difficulty\nid9,3,2,2,50,MASTER\n')
+    const map = parseStatsCsv(
+      'song_id,combo_aj,combo_ajc,rank_max,player_count,difficulty\nid9,3,2,2,50,MASTER\n',
+    )
     expect(map.get('id9__MAS')).toEqual({ statPlayCount: 50, statMaxCount: 2, statAjCount: 5 })
   })
 
@@ -49,7 +51,14 @@ describe('parseStatsCsv', () => {
 describe('mergeSongData', () => {
   const songs: Song[] = [
     {
-      meta: { id: 'id1', title: 'Song A', genre: 'POPS&ANIME', artist: 'X', release: '2020-01-01', bpm: 150 },
+      meta: {
+        id: 'id1',
+        title: 'Song A',
+        genre: 'POPS&ANIME',
+        artist: 'X',
+        release: '2020-01-01',
+        bpm: 150,
+      },
       data: {
         EXP: { level: 10, const: 10, maxcombo: 500, is_const_unknown: 0 },
         MAS: { level: 13, const: 13.2, maxcombo: 900, is_const_unknown: 0 },
@@ -57,7 +66,14 @@ describe('mergeSongData', () => {
       },
     },
     {
-      meta: { id: 'id2', title: 'Song B', genre: 'VARIETY', artist: 'Y', release: '2020-01-01', bpm: 120 },
+      meta: {
+        id: 'id2',
+        title: 'Song B',
+        genre: 'VARIETY',
+        artist: 'Y',
+        release: '2020-01-01',
+        bpm: 120,
+      },
       data: { MAS: { level: 12, const: 12.5, maxcombo: 800, is_const_unknown: 0 } },
     },
   ]
@@ -113,7 +129,11 @@ describe('mergeSongData', () => {
   })
 
   it('ULT にしか動画長が無い場合は ULT の値を使う', () => {
-    const merged = mergeSongData(songs, { id1: { sdvxId: '01046', ULT: { videoUrl: 'u', videoLengthSec: 200 } } }, null)
+    const merged = mergeSongData(
+      songs,
+      { id1: { sdvxId: '01046', ULT: { videoUrl: 'u', videoLengthSec: 200 } } },
+      null,
+    )
     expect(merged[0].meta.videoLengthSec).toBe(200)
     expect(merged[0].data.MAS!.videoUrl).toBeUndefined()
     expect(merged[0].data.MAS!.sdvxLink).toBe(sdvxChartUrl('01046', 'MAS'))

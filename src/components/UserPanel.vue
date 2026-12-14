@@ -16,9 +16,7 @@ const userId = defineModel<string>('userId', { required: true })
     <label for="user-id" class="mb-1 block text-sm font-bold text-slate-700">
       chunisupport ユーザー ID
     </label>
-    <p class="mb-3 text-xs text-slate-400">
-      入力するとスコア・達成状況を反映します（任意）。
-    </p>
+    <p class="mb-3 text-xs text-slate-400">入力するとスコア・達成状況を反映します（任意）。</p>
     <div class="flex gap-2">
       <input
         id="user-id"

@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import {
-  ACHIEVEMENT_OPTIONS,
-  GENRES,
-  LEVEL_OPTIONS,
-  type FilterState,
-} from '../filters'
+import { ACHIEVEMENT_OPTIONS, GENRES, LEVEL_OPTIONS, type FilterState } from '../filters'
 
 const filter = defineModel<FilterState>({ required: true })
 
@@ -25,7 +20,9 @@ function allGenres(on: boolean) {
     <div class="border-b border-slate-100 p-4 sm:p-5">
       <h3 class="mb-3 text-sm font-bold text-slate-700">曲名検索</h3>
       <div class="relative">
-        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">🔍</span>
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400"
+          >🔍</span
+        >
         <input
           v-model="filter.titleQuery"
           type="search"
@@ -110,7 +107,11 @@ function allGenres(on: boolean) {
         </label>
         <label
           class="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition"
-          :class="filter.includeUltima ? 'bg-slate-900 text-white ring-1 ring-rose-500' : 'bg-slate-100 text-slate-500'"
+          :class="
+            filter.includeUltima
+              ? 'bg-slate-900 text-white ring-1 ring-rose-500'
+              : 'bg-slate-100 text-slate-500'
+          "
         >
           <input type="checkbox" v-model="filter.includeUltima" class="hidden" />
           ULTIMA
@@ -133,18 +134,10 @@ function allGenres(on: boolean) {
       <div class="mb-3 flex items-center justify-between">
         <h3 class="text-sm font-bold text-slate-700">ジャンル</h3>
         <div class="flex gap-2 text-xs">
-          <button
-            type="button"
-            class="text-accent-600 hover:underline"
-            @click="allGenres(true)"
-          >
+          <button type="button" class="text-accent-600 hover:underline" @click="allGenres(true)">
             全選択
           </button>
-          <button
-            type="button"
-            class="text-slate-400 hover:underline"
-            @click="allGenres(false)"
-          >
+          <button type="button" class="text-slate-400 hover:underline" @click="allGenres(false)">
             全解除
           </button>
         </div>
@@ -154,11 +147,7 @@ function allGenres(on: boolean) {
           v-for="g in GENRES"
           :key="g"
           class="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition"
-          :class="
-            filter.genres[g]
-              ? 'bg-accent-600 text-white'
-              : 'bg-slate-100 text-slate-500'
-          "
+          :class="filter.genres[g] ? 'bg-accent-600 text-white' : 'bg-slate-100 text-slate-500'"
         >
           <input type="checkbox" v-model="filter.genres[g]" class="hidden" />
           {{ g }}
@@ -269,9 +258,7 @@ function allGenres(on: boolean) {
               />
             </label>
           </div>
-          <p class="mt-1 text-[11px] text-slate-400">
-            指定すると、動画が無い譜面は除外されます。
-          </p>
+          <p class="mt-1 text-[11px] text-slate-400">指定すると、動画が無い譜面は除外されます。</p>
         </div>
 
         <!-- 除外設定 -->

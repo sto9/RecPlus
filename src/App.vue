@@ -47,7 +47,9 @@ function handleSort(key: SortKey) {
 // ----- 算出 -----
 const scoreEnabled = computed(() => userRecords.value !== null)
 
-const charts = computed<Chart[]>(() => (songs.value ? buildCharts(songs.value, userRecords.value) : []))
+const charts = computed<Chart[]>(() =>
+  songs.value ? buildCharts(songs.value, userRecords.value) : [],
+)
 
 const filtered = computed<Chart[]>(() =>
   sortCharts(filterCharts(charts.value, filter), sort.key, sort.dir),
@@ -139,9 +141,13 @@ onMounted(() => {
     class="min-h-screen bg-slate-50 text-slate-800 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden"
   >
     <!-- ヘッダー -->
-    <header class="sticky top-0 z-20 shrink-0 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+    <header
+      class="sticky top-0 z-20 shrink-0 border-b border-slate-800 bg-slate-900/95 backdrop-blur"
+    >
       <div class="mx-auto flex max-w-[1800px] items-center px-4 py-3 sm:px-6">
-        <span class="text-2xl font-black tracking-tight text-white">rec<span class="text-accent-400">+</span></span>
+        <span class="text-2xl font-black tracking-tight text-white"
+          >rec<span class="text-accent-400">+</span></span
+        >
       </div>
     </header>
 
@@ -177,23 +183,34 @@ onMounted(() => {
               <template v-else-if="songsError" class="text-rose-600">{{ songsError }}</template>
               <template v-else>
                 該当
-                <span class="text-lg font-bold text-accent-600">{{ filtered.length.toLocaleString() }}</span>
+                <span class="text-lg font-bold text-accent-600">{{
+                  filtered.length.toLocaleString()
+                }}</span>
                 譜面
                 <span class="text-slate-400">/ 全 {{ charts.length.toLocaleString() }} 譜面</span>
               </template>
             </div>
             <div v-if="!loadingSongs && filtered.length" class="text-xs text-slate-400">
-              {{ startIndex + 1 }}–{{ Math.min(startIndex + PAGE_SIZE, filtered.length) }} 件目を表示
+              {{ startIndex + 1 }}–{{ Math.min(startIndex + PAGE_SIZE, filtered.length) }}
+              件目を表示
               （{{ page }}/{{ pageCount }} ページ）
             </div>
           </div>
 
-          <div v-if="songsError" class="rounded-2xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200">
+          <div
+            v-if="songsError"
+            class="rounded-2xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200"
+          >
             {{ songsError }}
-            <button type="button" class="ml-2 font-semibold underline" @click="loadSongs">再試行</button>
+            <button type="button" class="ml-2 font-semibold underline" @click="loadSongs">
+              再試行
+            </button>
           </div>
 
-          <div v-if="loadingSongs" class="rounded-2xl bg-white p-12 text-center text-slate-400 shadow-sm ring-1 ring-slate-200">
+          <div
+            v-if="loadingSongs"
+            class="rounded-2xl bg-white p-12 text-center text-slate-400 shadow-sm ring-1 ring-slate-200"
+          >
             読み込み中…
           </div>
 
@@ -212,7 +229,9 @@ onMounted(() => {
       </div>
     </main>
 
-    <footer class="mx-auto w-full max-w-[1800px] shrink-0 px-4 py-8 text-center text-xs text-slate-400 sm:px-6 lg:py-3">
+    <footer
+      class="mx-auto w-full max-w-[1800px] shrink-0 px-4 py-8 text-center text-xs text-slate-400 sm:px-6 lg:py-3"
+    >
       データ: chunisupport / 譜面保管所 (sdvx.in)。本ツールは非公式です。
     </footer>
   </div>

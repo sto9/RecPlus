@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import worker, { legacyRedirectUrl } from './index'
 
 describe('legacyRedirectUrl', () => {
@@ -24,7 +24,9 @@ describe('fetch', () => {
   const assets = { fetch: vi.fn(async (req: Request) => new Response(new URL(req.url).pathname)) }
 
   it('旧 URL は 301', async () => {
-    const res = await worker.fetch(new Request('https://nurunchu.com/recplus/'), { ASSETS: assets })
+    const res = await worker.fetch(new Request('https://nurunchu.com/recplus/'), {
+      ASSETS: assets,
+    })
     expect(res.status).toBe(301)
     expect(res.headers.get('Location')).toBe('https://recplus.nurunchu.com/')
   })

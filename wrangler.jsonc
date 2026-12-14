@@ -6,7 +6,7 @@
   "compatibility_date": "2026-08-01",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
   },
   "routes": [
     // カスタムドメイン(DNS レコードと証明書は deploy 時に自動で作られる)
@@ -14,8 +14,8 @@
     // 旧 URL(nurunchu.com/recplus/*)。worker/index.ts が新ドメインへ 301 する。
     // 旧 URL へのアクセスが無くなったら、この 2 行と worker/index.ts の LEGACY_* を消す。
     { "pattern": "nurunchu.com/recplus", "zone_name": "nurunchu.com" },
-    { "pattern": "nurunchu.com/recplus/*", "zone_name": "nurunchu.com" }
+    { "pattern": "nurunchu.com/recplus/*", "zone_name": "nurunchu.com" },
   ],
   // workers.dev の URL は動作確認用に残す
-  "workers_dev": true
+  "workers_dev": true,
 }

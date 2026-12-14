@@ -1,28 +1,29 @@
 {
   "name": "rec-plus",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vue-tsc -b && vite build",
-    "preview": "vite preview",
-    "type-check": "vue-tsc --noEmit",
-    "test": "vitest run",
+    "dev": "vp dev",
+    "build": "vue-tsc -b && vp build",
+    "preview": "vp preview",
+    "type-check": "vue-tsc -b",
+    "test": "vp test run",
     "dev:worker": "wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "vp run build && wrangler deploy"
   },
   "dependencies": {
-    "vue": "^3.5.13"
+    "vue": "^3.5.40"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.1.3",
-    "@vitejs/plugin-vue": "^5.2.3",
-    "tailwindcss": "^4.1.3",
-    "typescript": "~5.7.3",
-    "vite": "^6.2.5",
-    "vitest": "^4.1.11",
-    "vue-tsc": "^2.2.8",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-vue": "^6.0.8",
+    "tailwindcss": "^4.3.3",
+    "typescript": "~6.0.0",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vue-tsc": "^3.3.7",
     "wrangler": "^4.131.1"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

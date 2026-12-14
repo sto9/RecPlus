@@ -1,7 +1,8 @@
-import { defineConfig } from 'vitest/config'
-import type { Plugin } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
+import vue from '@vitejs/plugin-vue'
+import { defineConfig, lazyPlugins, type Plugin } from 'vite-plus'
 
-// Google アナリティクス(GA4)のタグを本番ビルドの index.html にだけ注入する(npm run dev では計測しない)
+// Google アナリティクス(GA4)のタグを本番ビルドの index.html にだけ注入する(vp dev では計測しない)
 const GA_MEASUREMENT_ID = 'G-HBW0X3Q6M1'
 function googleAnalytics(): Plugin {
   return {
@@ -11,7 +12,10 @@ function googleAnalytics(): Plugin {
       return [
         {
           tag: 'script',
-          attrs: { async: true, src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}` },
+          attrs: {
+            async: true,
+            src: `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`,
+          },
           injectTo: 'head',
         },
         {
@@ -28,12 +32,24 @@ function googleAnalytics(): Plugin {
     },
   }
 }
-import vue from '@vitejs/plugin-vue'
-import tailwindcss from '@tailwindcss/vite'
 
-// https://vite.dev/config/
+// Vite+ の設定(https://viteplus.dev/guide/)。ビルド・テスト・整形・lint をこのファイルで設定する。
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), googleAnalytics()],
+  // 整形(vp fmt / vp check)。文章と、手で書いていないファイルは対象外
+  fmt: {
+    semi: false,
+    singleQuote: true,
+    printWidth: 100,
+    ignorePatterns: ['**/*.md', 'design/**', 'docs/**', 'sample.json'],
+  },
+  // lint(vp lint / vp check)。型チェックも一緒に行う
+  lint: {
+    jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+    rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
+    options: { typeAware: true, typeCheck: true },
+    ignorePatterns: ['docs/**'],
+  },
+  plugins: lazyPlugins(() => [vue(), tailwindcss(), googleAnalytics()]),
   // recplus.nurunchu.com のルートで配信する(Cloudflare Workers + Static Assets、wrangler.jsonc)
   base: '/',
   build: {

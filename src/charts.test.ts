@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { buildCharts } from './charts'
 import type { ChartData, Song, UserRecord } from './types'
 
@@ -7,7 +7,14 @@ function chartData(constVal: number): ChartData {
 }
 
 const song: Song = {
-  meta: { id: 'song1', title: 'Song 1', genre: 'ORIGINAL', artist: 'A', release: '2020-01-01', bpm: 180 },
+  meta: {
+    id: 'song1',
+    title: 'Song 1',
+    genre: 'ORIGINAL',
+    artist: 'A',
+    release: '2020-01-01',
+    bpm: 180,
+  },
   data: { MAS: chartData(14.5), ULT: chartData(15.0) },
 }
 

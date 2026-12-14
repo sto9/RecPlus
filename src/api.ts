@@ -1,5 +1,12 @@
 // nurunchu.com API (https://api.nurunchu.com/) からのデータ取得。
-import type { AllSongsResponse, ApiError, ShowallResponse, Song, UserRecord, VideosJson } from './types'
+import type {
+  AllSongsResponse,
+  ApiError,
+  ShowallResponse,
+  Song,
+  UserRecord,
+  VideosJson,
+} from './types'
 import { mergeSongData, parseStatsCsv, type StatsMap } from './musicData'
 
 // ローカルの API (api/ で npm run dev) を使うときは .env.local に VITE_API_BASE=http://localhost:8787/v1
@@ -96,16 +103,18 @@ export async function fetchUserRecords(userName: string): Promise<UserRecord[]> 
       )
     }
     if (status === 403) {
-      throw new UserDataError(
-        'このユーザーのデータは非公開、またはアクセスが許可されていません。',
-      )
+      throw new UserDataError('このユーザーのデータは非公開、またはアクセスが許可されていません。')
     }
     if (status === 400) {
       // 例: username_invalid_char (ユーザー ID に使えない文字が含まれている)
-      throw new UserDataError('ユーザー ID の形式が正しくありません。chunisupport のユーザー ID を確認してください。')
+      throw new UserDataError(
+        'ユーザー ID の形式が正しくありません。chunisupport のユーザー ID を確認してください。',
+      )
     }
     if (status === 429) {
-      throw new UserDataError('アクセスが集中しています。しばらく待ってからもう一度お試しください。')
+      throw new UserDataError(
+        'アクセスが集中しています。しばらく待ってからもう一度お試しください。',
+      )
     }
     throw new UserDataError(
       `ユーザーデータの取得に失敗しました (HTTP ${res.status}${
