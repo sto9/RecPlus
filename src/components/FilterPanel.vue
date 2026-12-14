@@ -29,7 +29,7 @@ function allGenres(on: boolean) {
         <input
           v-model="filter.titleQuery"
           type="search"
-          class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+          class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
         />
       </div>
     </div>
@@ -42,7 +42,7 @@ function allGenres(on: boolean) {
           <input
             type="checkbox"
             v-model="filter.useConst"
-            class="size-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+            class="size-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
           />
           定数で指定
         </label>
@@ -53,7 +53,7 @@ function allGenres(on: boolean) {
           <span>以上</span>
           <select
             v-model.number="filter.levelLower"
-            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
           >
             <option v-for="o in LEVEL_OPTIONS" :key="o.value" :value="o.value">
               {{ o.label }}
@@ -65,7 +65,7 @@ function allGenres(on: boolean) {
           <span>以下</span>
           <select
             v-model.number="filter.levelUpper"
-            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
           >
             <option v-for="o in LEVEL_OPTIONS" :key="o.value" :value="o.value">
               {{ o.label }}
@@ -81,7 +81,7 @@ function allGenres(on: boolean) {
             type="number"
             step="0.1"
             v-model.number="filter.constLower"
-            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
           />
         </label>
         <span class="pb-2 text-slate-400">〜</span>
@@ -91,7 +91,7 @@ function allGenres(on: boolean) {
             type="number"
             step="0.1"
             v-model.number="filter.constUpper"
-            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+            class="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
           />
         </label>
       </div>
@@ -122,7 +122,7 @@ function allGenres(on: boolean) {
         <input
           type="checkbox"
           v-model="filter.excludeMasterWithUltima"
-          class="size-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+          class="size-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
         />
         ULTIMA がある曲の MASTER を除外
       </label>
@@ -135,7 +135,7 @@ function allGenres(on: boolean) {
         <div class="flex gap-2 text-xs">
           <button
             type="button"
-            class="text-violet-600 hover:underline"
+            class="text-accent-600 hover:underline"
             @click="allGenres(true)"
           >
             全選択
@@ -156,7 +156,7 @@ function allGenres(on: boolean) {
           class="inline-flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition"
           :class="
             filter.genres[g]
-              ? 'bg-violet-600 text-white'
+              ? 'bg-accent-600 text-white'
               : 'bg-slate-100 text-slate-500'
           "
         >
@@ -194,7 +194,7 @@ function allGenres(on: boolean) {
             <select
               v-model="filter.achieved"
               :disabled="!scoreEnabled"
-              class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 disabled:bg-slate-50"
+              class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:bg-slate-50"
             >
               <option v-for="o in ACHIEVEMENT_OPTIONS" :key="o.value" :value="o.value">
                 {{ o.value === 'all' ? '指定なし' : '既' + o.label }}
@@ -206,7 +206,7 @@ function allGenres(on: boolean) {
             <select
               v-model="filter.unachieved"
               :disabled="!scoreEnabled"
-              class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 disabled:bg-slate-50"
+              class="rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:bg-slate-50"
             >
               <option v-for="o in ACHIEVEMENT_OPTIONS" :key="o.value" :value="o.value">
                 {{ o.value === 'all' ? '指定なし' : '未' + o.label }}
@@ -226,7 +226,7 @@ function allGenres(on: boolean) {
                 placeholder="例: 1007500"
                 :disabled="!scoreEnabled"
                 v-model.number="filter.scoreLower"
-                class="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 disabled:bg-slate-50"
+                class="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:bg-slate-50"
               />
             </label>
             <span class="pb-2 text-slate-400">〜</span>
@@ -237,7 +237,7 @@ function allGenres(on: boolean) {
                 placeholder="例: 1010000"
                 :disabled="!scoreEnabled"
                 v-model.number="filter.scoreUpper"
-                class="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500 disabled:bg-slate-50"
+                class="w-32 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500 disabled:bg-slate-50"
               />
             </label>
           </div>
@@ -254,7 +254,7 @@ function allGenres(on: boolean) {
                 min="0"
                 placeholder="例: 90"
                 v-model.number="filter.videoLenMin"
-                class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+                class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
               />
             </label>
             <span class="pb-2 text-slate-400">〜</span>
@@ -265,7 +265,7 @@ function allGenres(on: boolean) {
                 min="0"
                 placeholder="例: 150"
                 v-model.number="filter.videoLenMax"
-                class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-violet-500 focus:ring-1 focus:ring-violet-500"
+                class="w-28 rounded-lg border border-slate-300 px-2 py-1.5 text-sm text-slate-800 focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
               />
             </label>
           </div>
@@ -284,7 +284,7 @@ function allGenres(on: boolean) {
               type="checkbox"
               :disabled="!scoreEnabled"
               v-model="filter.excludeUnplayed"
-              class="size-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500"
+              class="size-4 rounded border-slate-300 text-accent-600 focus:ring-accent-500"
             />
             未プレイの譜面を除外
           </label>

@@ -1,42 +1,25 @@
-// 全曲データに、譜面動画情報 (chunithm-videos.json) と達成人数の統計 (stats CSV) をマージする。
-// 旧 GAS API (getAllMusic?includeVideos=true&stat=true) がサーバー側で行っていた処理の移植。
-import type { ChartData, Song, TargetDiff, VideoBundle } from './types'
+// 全曲データに、譜面動画情報 (chunithm-videos.json) と達成人数の統計 (chunisupport の CSV) をマージする。
+import {
+  TARGET_DIFFS,
+  type ChartData,
+  type ChartStats,
+  type Song,
+  type TargetDiff,
+  type VideoBundle,
+} from './types'
 
-const SDVX_IN_BASE = 'https://sdvx.in/chunithm'
+const SDVX_VIEWER_URL = 'https://sdvx.in/chunithm/_/viewer.php'
 
 /** 譜面保管所 (sdvx.in) の譜面ページ URL */
 export function sdvxChartUrl(sdvxId: string, diff: TargetDiff): string {
-  if (diff === 'MAS') return `${SDVX_IN_BASE}/${sdvxId.slice(0, 2)}/${sdvxId}mst.htm`
-  return `${SDVX_IN_BASE}/ult/${sdvxId}ult.htm`
+  return `${SDVX_VIEWER_URL}?id=${encodeURIComponent(sdvxId)}&diff=${diff === 'MAS' ? 'mst' : 'ult'}`
 }
 
-/** 統計 CSV の列 (曲名,難易度,Lv.,プレイ人数,MAX,SSS,SS+,SS,S,AJ,FC) と ChartData のキーの対応 */
-const STAT_COLUMNS: { idx: number; key: keyof StatEntry }[] = [
-  { idx: 3, key: 'statPlayCount' },
-  { idx: 4, key: 'statMaxCount' },
-  { idx: 5, key: 'statSssCount' },
-  { idx: 6, key: 'statSsPlusCount' },
-  { idx: 7, key: 'statSsCount' },
-  { idx: 8, key: 'statSCount' },
-  { idx: 9, key: 'statAjCount' },
-  { idx: 10, key: 'statFcCount' },
-]
-const STAT_TITLE_COL = 0
+/** `楽曲ID__難易度` -> 統計 */
+export type StatsMap = Map<string, ChartStats>
 
-export type StatEntry = Pick<
-  ChartData,
-  | 'statPlayCount'
-  | 'statMaxCount'
-  | 'statSssCount'
-  | 'statSsPlusCount'
-  | 'statSsCount'
-  | 'statSCount'
-  | 'statAjCount'
-  | 'statFcCount'
->
-
-/** `title__diff` -> 統計 */
-export type StatsMap = Map<string, StatEntry>
+/** 統計 CSV の難易度表記 -> 本ツールの難易度キー (これ以外の難易度の行は読み飛ばす) */
+const STAT_DIFFS: Record<string, TargetDiff> = { MASTER: 'MAS', ULTIMA: 'ULT' }
 
 /** RFC 4180 風の CSV を行ごとの配列にする (ダブルクオート内のカンマ・改行・"" に対応) */
 export function parseCsv(text: string): string[][] {
@@ -80,21 +63,44 @@ export function parseCsv(text: string): string[][] {
   return rows
 }
 
-/** 統計 CSV (先頭行はヘッダー) を StatsMap に積む。曲名が空の行や列が足りない行は無視 */
-export function addStatsCsv(map: StatsMap, csv: string, diff: TargetDiff): StatsMap {
-  const lastCol = STAT_COLUMNS[STAT_COLUMNS.length - 1].idx
+/**
+ * chunisupport の統計 CSV を StatsMap にする。列は先頭行の列名で探す (並び順には依存しない)。
+ *   difficulty, song_id, player_count, rank_max, combo_ajc, combo_aj, ...
+ * rank_* / combo_* は排他的な人数 (combo_aj は「AJ だが理論値ではない」人数) なので、
+ * AJ 達成人数は combo_aj + combo_ajc で求める。
+ * 必要な列が無い CSV は例外、楽曲 ID が空・難易度が対象外・人数が数値でない行は読み飛ばす。
+ */
+export function parseStatsCsv(csv: string): StatsMap {
   const rows = parseCsv(csv)
-  for (let i = 1; i < rows.length; i++) {
-    const row = rows[i]
-    if (!row || row.length <= lastCol) continue
-    const title = row[STAT_TITLE_COL]
-    if (!title) continue
-    const entry: StatEntry = {}
-    for (const col of STAT_COLUMNS) {
-      const n = Number(row[col.idx])
-      if (row[col.idx] !== '' && Number.isFinite(n)) entry[col.key] = n
-    }
-    map.set(`${title}__${diff}`, entry)
+  const header = rows[0] ?? []
+  const col = (name: string): number => {
+    const idx = header.indexOf(name)
+    if (idx < 0) throw new Error(`統計 CSV に ${name} 列がありません`)
+    return idx
+  }
+  const iDiff = col('difficulty')
+  const iId = col('song_id')
+  const iPlay = col('player_count')
+  const iMax = col('rank_max')
+  const iAjc = col('combo_ajc')
+  const iAj = col('combo_aj')
+
+  const num = (v: string | undefined): number | null => {
+    if (v === undefined || v.trim() === '') return null
+    const n = Number(v)
+    return Number.isFinite(n) ? n : null
+  }
+
+  const map: StatsMap = new Map()
+  for (const row of rows.slice(1)) {
+    const diff = STAT_DIFFS[row[iDiff] ?? '']
+    const id = row[iId]
+    const play = num(row[iPlay])
+    const max = num(row[iMax])
+    const ajc = num(row[iAjc])
+    const aj = num(row[iAj])
+    if (!diff || !id || play === null || max === null || ajc === null || aj === null) continue
+    map.set(`${id}__${diff}`, { statPlayCount: play, statMaxCount: max, statAjCount: aj + ajc })
   }
   return map
 }
@@ -117,7 +123,7 @@ export function mergeSongData(
       if (lengthSec !== undefined) meta.videoLengthSec = lengthSec
     }
     const data: Song['data'] = { ...song.data }
-    for (const diff of ['MAS', 'ULT'] as const) {
+    for (const diff of TARGET_DIFFS) {
       const chart = song.data[diff]
       if (!chart) continue
       const merged: ChartData = { ...chart }
@@ -126,7 +132,7 @@ export function mergeSongData(
         const video = bundle[diff]
         if (video) merged.videoUrl = video.videoUrl
       }
-      const stat = stats?.get(`${song.meta.title}__${diff}`)
+      const stat = stats?.get(`${song.meta.id}__${diff}`)
       if (stat) Object.assign(merged, stat)
       data[diff] = merged
     }

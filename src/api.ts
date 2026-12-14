@@ -1,34 +1,18 @@
-import type {
-  AllSongsResponse,
-  ApiError,
-  Chart,
-  ShowallResponse,
-  Song,
-  TargetDiff,
-  UserRecord,
-  VideosJson,
-} from './types'
-import { calcOverPower, maxOverPower } from './filters'
-import { addStatsCsv, mergeSongData, type StatsMap } from './musicData'
+// nurunchu.com API (https://api.nurunchu.com/) からのデータ取得。
+import type { AllSongsResponse, ApiError, ShowallResponse, Song, UserRecord, VideosJson } from './types'
+import { mergeSongData, parseStatsCsv, type StatsMap } from './musicData'
 
-// nurunchu.com API (https://nurunchu.com/docs/api/)
-const API_BASE = 'https://nurunchu.com/api/v1'
-// 全曲データ (chunirec ベース)
+// ローカルの API (api/ で npm run dev) を使うときは .env.local に VITE_API_BASE=http://localhost:8787/v1
+const API_BASE = (import.meta.env.VITE_API_BASE || 'https://api.nurunchu.com/v1').replace(/\/$/, '')
+
+// 全曲データ (chunisupport ベース)
 const SONGS_URL = `${API_BASE}/otoge-music/chunithm`
-// 譜面動画情報 (ChuniVideoAppender の出力)
+// 譜面動画情報 (GAS/ChuniVideoAppender の出力)
 const VIDEOS_URL = `${API_BASE}/otoge-music/files/musics/chunithm-videos.json`
-// 達成人数の統計 (chunirec の CSV)
-const STATS_URLS: Record<TargetDiff, string> = {
-  MAS: `${API_BASE}/otoge-music/files/stats/records_stat_mas_num.csv`,
-  ULT: `${API_BASE}/otoge-music/files/stats/records_stat_ult_num.csv`,
-}
-// ユーザーデータ (chunirec / chunisupport のプロキシ)
+// 達成人数の統計 (chunisupport の CSV。MASTER / ULTIMA の全譜面が 1 ファイルに入っている)
+const STATS_URL = `${API_BASE}/otoge-music/files/stats/chunisupport_all_stat.csv`
+// ユーザーデータ (chunisupport のプロキシ)
 const USER_DATA_URL = `${API_BASE}/chunithm-userdata-proxy`
-
-const TARGET_DIFFS: TargetDiff[] = ['MAS', 'ULT']
-
-// レコードの取得元。'rec' = chunirec (既定)、'support' = chunisupport
-export type RecordSource = 'rec' | 'support'
 
 /**
  * 任意ファイルを取得する。未登録 (404) やネットワークエラーは null にして、全曲データの表示自体は止めない。
@@ -47,13 +31,33 @@ async function fetchOptional(url: string): Promise<Response | null> {
   }
 }
 
+async function readVideos(res: Response | null): Promise<VideosJson['videos'] | null> {
+  if (!res) return null
+  try {
+    const parsed: VideosJson = await res.json()
+    return parsed && typeof parsed.videos === 'object' ? parsed.videos : null
+  } catch (e) {
+    console.warn('動画情報の解析に失敗しました', e)
+    return null
+  }
+}
+
+async function readStats(res: Response | null): Promise<StatsMap | null> {
+  if (!res) return null
+  try {
+    return parseStatsCsv(await res.text())
+  } catch (e) {
+    console.warn('統計の解析に失敗しました', e)
+    return null
+  }
+}
+
 /** 全曲データを取得し、動画情報と統計をマージして返す。 */
 export async function fetchAllSongs(): Promise<Song[]> {
-  const [songsRes, videosRes, masRes, ultRes] = await Promise.all([
+  const [songsRes, videosRes, statsRes] = await Promise.all([
     fetch(SONGS_URL),
     fetchOptional(VIDEOS_URL),
-    fetchOptional(STATS_URLS.MAS),
-    fetchOptional(STATS_URLS.ULT),
+    fetchOptional(STATS_URL),
   ])
   if (!songsRes.ok) {
     throw new Error(`全曲データの取得に失敗しました (HTTP ${songsRes.status})`)
@@ -62,44 +66,18 @@ export async function fetchAllSongs(): Promise<Song[]> {
   if (!json || !Array.isArray(json.songs)) {
     throw new Error('全曲データの形式が不正です')
   }
-
-  let videos: VideosJson['videos'] | null = null
-  if (videosRes) {
-    try {
-      const parsed: VideosJson = await videosRes.json()
-      if (parsed && typeof parsed.videos === 'object') videos = parsed.videos
-    } catch (e) {
-      console.warn('動画情報の解析に失敗しました', e)
-    }
-  }
-
-  let stats: StatsMap | null = null
-  for (const [diff, res] of [
-    ['MAS', masRes],
-    ['ULT', ultRes],
-  ] as const) {
-    if (!res) continue
-    try {
-      stats = addStatsCsv(stats ?? new Map(), await res.text(), diff)
-    } catch (e) {
-      console.warn(`統計 (${diff}) の解析に失敗しました`, e)
-    }
-  }
-
+  const [videos, stats] = await Promise.all([readVideos(videosRes), readStats(statsRes)])
   return mergeSongData(json.songs, videos, stats)
 }
 
 export class UserDataError extends Error {}
 
 /**
- * ユーザーの譜面ごとのプレイ記録 (showall) を取得する。
+ * chunisupport ユーザーの譜面ごとのプレイ記録を取得する (未プレイの譜面も is_played=false で含まれる)。
  * API がエラー (4xx/5xx) を返した場合や records が無い場合は UserDataError を投げる。
  */
-export async function fetchUserRecords(
-  userName: string,
-  source: RecordSource = 'rec',
-): Promise<UserRecord[]> {
-  const params = new URLSearchParams({ user_name: userName, source })
+export async function fetchUserRecords(userName: string): Promise<UserRecord[]> {
+  const params = new URLSearchParams({ user_name: userName, source: 'support' })
   let res: Response
   try {
     res = await fetch(`${USER_DATA_URL}?${params.toString()}`)
@@ -112,12 +90,22 @@ export async function fetchUserRecords(
     const err = (json ?? {}) as ApiError
     const status = err.upstreamStatus ?? res.status
     if (status === 404) {
-      throw new UserDataError('該当するユーザー ID が見つかりませんでした。')
+      // chunisupport は非公開ユーザーにも 404 を返す
+      throw new UserDataError(
+        '該当するユーザー ID が見つかりませんでした (非公開設定のユーザーは取得できません)。',
+      )
     }
     if (status === 403) {
       throw new UserDataError(
         'このユーザーのデータは非公開、またはアクセスが許可されていません。',
       )
+    }
+    if (status === 400) {
+      // 例: username_invalid_char (ユーザー ID に使えない文字が含まれている)
+      throw new UserDataError('ユーザー ID の形式が正しくありません。chunisupport のユーザー ID を確認してください。')
+    }
+    if (status === 429) {
+      throw new UserDataError('アクセスが集中しています。しばらく待ってからもう一度お試しください。')
     }
     throw new UserDataError(
       `ユーザーデータの取得に失敗しました (HTTP ${res.status}${
@@ -131,78 +119,4 @@ export async function fetchUserRecords(
   }
 
   return (json as ShowallResponse).records
-}
-
-function truthy(v: unknown): boolean {
-  return v === true || v === 1 || v === '1'
-}
-
-/**
- * 全曲データと(任意の)ユーザー記録をマージし、MASTER/ULTIMA 譜面の一覧を作る。
- * userRecords が null の場合はスコア未取得 (played=false) として扱う。
- */
-export function buildCharts(
-  songs: Song[],
-  userRecords: UserRecord[] | null,
-): Chart[] {
-  // id + diff -> record の索引。
-  // chunisupport の id は chunirec と別体系なので、曲名 + diff でも索引を作り
-  // id で見つからない場合のフォールバックに使う (現データでは曲名はユニーク)。
-  const recordMap = new Map<string, UserRecord>()
-  const titleMap = new Map<string, UserRecord>()
-  if (userRecords) {
-    for (const r of userRecords) {
-      recordMap.set(`${r.id}__${r.diff}`, r)
-      if (r.title) titleMap.set(`${r.title}__${r.diff}`, r)
-    }
-  }
-
-  const charts: Chart[] = []
-  for (const song of songs) {
-    const hasUltima = !!song.data.ULT
-    const hasMaster = !!song.data.MAS
-
-    for (const diff of TARGET_DIFFS) {
-      const data = song.data[diff]
-      if (!data) continue
-
-      const rec =
-        recordMap.get(`${song.meta.id}__${diff}`) ??
-        titleMap.get(`${song.meta.title}__${diff}`)
-      const played = !!rec
-      const chart: Chart = {
-        id: song.meta.id,
-        title: song.meta.title,
-        genre: song.meta.genre,
-        artist: song.meta.artist,
-        release: song.meta.release,
-        bpm: song.meta.bpm,
-        videoLengthSec: song.meta.videoLengthSec,
-        diff,
-        level: data.level,
-        const: data.const,
-        isConstUnknown: !!data.is_const_unknown,
-        hasMaster,
-        hasUltima,
-        sdvxLink: data.sdvxLink,
-        videoUrl: data.videoUrl,
-        statPlayCount: data.statPlayCount,
-        statMaxCount: data.statMaxCount,
-        statAjCount: data.statAjCount,
-        score: rec ? Number(rec.score) || 0 : 0,
-        isFullcombo: rec ? truthy(rec.is_fullcombo) : false,
-        isAlljustice: rec ? truthy(rec.is_alljustice) : false,
-        played,
-        op: null,
-        theoreticalOp: null,
-      }
-      // OP は MAS / ULT それぞれ独立に計算する (定数が入っている譜面のみ。暫定定数も対象)
-      if (chart.const > 0) {
-        chart.theoreticalOp = maxOverPower(chart)
-        if (played) chart.op = calcOverPower(chart)
-      }
-      charts.push(chart)
-    }
-  }
-  return charts
 }

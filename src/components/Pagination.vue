@@ -49,7 +49,7 @@ function go(p: number) {
         class="min-w-9 rounded-lg px-3 py-1.5 text-sm font-medium transition"
         :class="
           p === page
-            ? 'bg-violet-600 text-white shadow-sm'
+            ? 'bg-accent-600 text-white shadow-sm'
             : 'text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
         "
         @click="go(p)"

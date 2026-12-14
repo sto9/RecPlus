@@ -1,4 +1,6 @@
-// ===== 全曲取得 API (chunirec ベース) のレスポンス型 =====
+// ===== 全曲データ (nurunchu.com API /v1/otoge-music/chunithm) のレスポンス型 =====
+// 元データは chunisupport の chunirec 互換 JSON。meta.id は chunisupport の楽曲 ID で、
+// ユーザーデータ・統計・動画情報はすべてこの ID で突き合わせる。
 
 export interface SongMeta {
   id: string
@@ -11,7 +13,17 @@ export interface SongMeta {
   videoLengthSec?: number
 }
 
-export interface ChartData {
+/** 譜面ごとの達成人数の統計 (統計 CSV がある譜面のみ) */
+export interface ChartStats {
+  /** プレイ人数 */
+  statPlayCount?: number
+  /** MAX(理論値)達成人数 */
+  statMaxCount?: number
+  /** AJ 達成人数 (理論値を含む) */
+  statAjCount?: number
+}
+
+export interface ChartData extends ChartStats {
   level: number
   const: number
   maxcombo: number
@@ -20,17 +32,6 @@ export interface ChartData {
   sdvxLink?: string
   /** 譜面動画(YouTube 等)へのリンク */
   videoUrl?: string
-  /** 統計: プレイ人数 (統計 CSV がある譜面のみ) */
-  statPlayCount?: number
-  /** 統計: MAX(理論値)達成人数 */
-  statMaxCount?: number
-  statSssCount?: number
-  statSsPlusCount?: number
-  statSsCount?: number
-  statSCount?: number
-  /** 統計: AJ 達成人数 */
-  statAjCount?: number
-  statFcCount?: number
 }
 
 /** 難易度キー。本ツールでは MAS / ULT のみ扱う。 */
@@ -64,17 +65,19 @@ export interface VideoBundle {
 
 export interface VideosJson {
   last_updated?: string
-  /** chunirec の楽曲 ID -> 動画情報 */
+  /** 楽曲 ID -> 動画情報 */
   videos: Record<string, VideoBundle>
 }
 
-// ===== ユーザーデータ (chunirec records/showall.json) のレスポンス型 =====
+// ===== ユーザーデータ (chunisupport のレコードを chunirec showall.json 互換にしたもの) =====
 
 export interface UserRecord {
   id: string
   diff: string
   title?: string
   score: number
+  /** chunisupport は未プレイの譜面も false で返す (score は 0) */
+  is_played?: boolean | number
   is_clear?: boolean | number
   is_fullcombo?: boolean | number
   is_alljustice?: boolean | number
@@ -91,7 +94,7 @@ export interface ApiError {
   success: false
   code?: string
   error?: string
-  upstream?: 'rec' | 'support'
+  upstream?: string
   upstreamStatus?: number
   upstreamBody?: string
 }
@@ -99,6 +102,8 @@ export interface ApiError {
 // ===== 表示・絞り込み用にフラット化した譜面 =====
 
 export type TargetDiff = 'MAS' | 'ULT'
+
+export const TARGET_DIFFS: readonly TargetDiff[] = ['MAS', 'ULT']
 
 /** ソート可能な列のキー (曲名〜ランプ) */
 export type SortKey =
@@ -115,7 +120,7 @@ export type SortKey =
 
 export type SortDir = 'asc' | 'desc'
 
-export interface Chart {
+export interface Chart extends ChartStats {
   // 曲メタ
   id: string
   title: string
@@ -135,10 +140,6 @@ export interface Chart {
   hasUltima: boolean
   sdvxLink?: string
   videoUrl?: string
-  // 統計 (stat=true 時のみ。未取得は undefined)
-  statPlayCount?: number
-  statMaxCount?: number
-  statAjCount?: number
   // ユーザースコア (未取得・未プレイ時は played=false)
   score: number
   isFullcombo: boolean

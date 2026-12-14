@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCharts } from './api'
+import { buildCharts } from './charts'
 import type { ChartData, Song, UserRecord } from './types'
 
 function chartData(constVal: number): ChartData {
@@ -43,5 +43,23 @@ describe('buildCharts の OP', () => {
     expect(ult.theoreticalOp).toBeCloseTo(90.0)
     expect(mas2.op).toBeNull()
     expect(mas2.theoreticalOp).toBeNull()
+  })
+
+  it('未プレイ補完のレコード (is_played=false) は未プレイとして扱う', () => {
+    const records: UserRecord[] = [
+      { id: 'song1', diff: 'MAS', score: 0, is_played: false },
+      { id: 'song1', diff: 'ULT', score: 1005000, is_played: true },
+    ]
+    const [mas, ult] = buildCharts([song], records)
+    expect(mas.played).toBe(false)
+    expect(mas.op).toBeNull()
+    expect(ult.played).toBe(true)
+    expect(ult.score).toBe(1005000)
+  })
+
+  it('楽曲 ID が違うレコードは曲名が同じでも使わない', () => {
+    const records: UserRecord[] = [{ id: 'other', diff: 'MAS', title: 'Song 1', score: 1000000 }]
+    const [mas] = buildCharts([song], records)
+    expect(mas.played).toBe(false)
   })
 })

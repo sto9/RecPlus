@@ -65,7 +65,7 @@ function lampClass(lamp: string): string {
 
 function rankClass(rank: string): string {
   if (rank.startsWith('SSS')) return 'text-amber-600 font-bold'
-  if (rank.startsWith('SS')) return 'text-violet-600 font-semibold'
+  if (rank.startsWith('SS')) return 'text-accent-600 font-semibold'
   if (rank.startsWith('S')) return 'text-sky-600'
   return 'text-slate-500'
 }
@@ -85,12 +85,12 @@ function rankClass(rank: string): string {
           >
             <button
               type="button"
-              class="inline-flex cursor-pointer items-center gap-1 transition hover:text-violet-600"
-              :class="sortKey === col.key ? 'text-violet-600' : ''"
+              class="inline-flex cursor-pointer items-center gap-1 transition hover:text-accent-600"
+              :class="sortKey === col.key ? 'text-accent-600' : ''"
               @click="emit('sort', col.key)"
             >
               <span>{{ col.label }}</span>
-              <span class="text-[10px]" :class="sortKey === col.key ? 'text-violet-500' : 'text-slate-300'">
+              <span class="text-[10px]" :class="sortKey === col.key ? 'text-accent-500' : 'text-slate-300'">
                 {{ arrow(col.key) }}
               </span>
             </button>
@@ -103,7 +103,7 @@ function rankClass(rank: string): string {
         <tr
           v-for="(c, i) in charts"
           :key="c.id + c.diff"
-          class="border-b border-slate-100 transition hover:bg-violet-50/40"
+          class="border-b border-slate-100 transition hover:bg-accent-50/40"
         >
           <td class="px-2 py-2 text-right text-xs text-slate-400 tabular-nums">
             {{ startIndex + i + 1 }}
