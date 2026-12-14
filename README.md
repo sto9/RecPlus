@@ -28,16 +28,19 @@ https://recplus.nurunchu.com/ (Cloudflare Workers + Static Assets、`wrangler.js
 
 ## 開発
 
+パッケージ管理は pnpm、開発ツールは [Vite+](https://viteplus.dev/)(`vp`)。
+
 ```bash
-npm install
-npm run dev         # 開発サーバ (http://localhost:5173/)
-npm run test        # ユニットテスト
-npm run build       # 型チェック + 本番ビルド (dist/)
-npm run dev:worker  # ビルド結果を Worker 経由で確認 (http://localhost:8787/)
-npm run deploy      # ビルドして recplus.nurunchu.com にデプロイ
+vp install
+vp run dev          # 開発サーバ (http://localhost:5173/)
+vp run test         # ユニットテスト
+vp check            # 整形と lint (--fix で自動修正)
+vp run build        # 型チェック + 本番ビルド (dist/)
+vp run dev:worker   # ビルド結果を Worker 経由で確認 (http://localhost:8787/)
+vp run deploy       # ビルドして recplus.nurunchu.com にデプロイ
 ```
 
-ローカルの API(`../api` で `npm run dev`)を使うときは、`.env.local` に
+ローカルの API(`../api` で `vp run dev`)を使うときは、`.env.local` に
 `VITE_API_BASE=http://localhost:8787/v1` を書く(API 側と `dev:worker` はポートが重なるので、どちらかに `--port` を付ける)。
 
 ## 構成
@@ -64,9 +67,9 @@ nurunchu.com API(ドキュメント: https://api.nurunchu.com/ )。URL は `src/
 | 用途 | エンドポイント |
 |---|---|
 | 全曲取得(chunisupport ベース) | `GET /v1/otoge-music/chunithm` |
-| 譜面動画情報(`GAS/ChuniVideoAppender` の出力) | `GET /v1/otoge-music/files/musics/chunithm-videos.json` |
+| 譜面動画情報(`../functions` の `chuni-video-appender` の出力) | `GET /v1/otoge-music/files/musics/chunithm-videos.json` |
 | 達成人数の統計(chunisupport の CSV) | `GET /v1/otoge-music/files/stats/chunisupport_all_stat.csv` |
-| ユーザーデータ(chunisupport プロキシ) | `GET /v1/chunithm-userdata-proxy?user_name=<ユーザーID>&source=support` |
+| ユーザーデータ(chunisupport プロキシ) | `GET /v1/chunithm-userdata-proxy?user_name=<ユーザーID>` |
 
 動画情報と統計は `src/musicData.ts` でクライアント側にマージする。
 どちらも無い場合は該当列が空になるだけで、一覧表示は動く。

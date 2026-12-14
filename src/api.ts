@@ -9,12 +9,12 @@ import type {
 } from './types'
 import { mergeSongData, parseStatsCsv, type StatsMap } from './musicData'
 
-// ローカルの API (api/ で npm run dev) を使うときは .env.local に VITE_API_BASE=http://localhost:8787/v1
+// ローカルの API (api/ で vp run dev) を使うときは .env.local に VITE_API_BASE=http://localhost:8787/v1
 const API_BASE = (import.meta.env.VITE_API_BASE || 'https://api.nurunchu.com/v1').replace(/\/$/, '')
 
 // 全曲データ (chunisupport ベース)
 const SONGS_URL = `${API_BASE}/otoge-music/chunithm`
-// 譜面動画情報 (GAS/ChuniVideoAppender の出力)
+// 譜面動画情報 (functions/ の chuni-video-appender の出力)
 const VIDEOS_URL = `${API_BASE}/otoge-music/files/musics/chunithm-videos.json`
 // 達成人数の統計 (chunisupport の CSV。MASTER / ULTIMA の全譜面が 1 ファイルに入っている)
 const STATS_URL = `${API_BASE}/otoge-music/files/stats/chunisupport_all_stat.csv`
@@ -84,7 +84,7 @@ export class UserDataError extends Error {}
  * API がエラー (4xx/5xx) を返した場合や records が無い場合は UserDataError を投げる。
  */
 export async function fetchUserRecords(userName: string): Promise<UserRecord[]> {
-  const params = new URLSearchParams({ user_name: userName, source: 'support' })
+  const params = new URLSearchParams({ user_name: userName })
   let res: Response
   try {
     res = await fetch(`${USER_DATA_URL}?${params.toString()}`)

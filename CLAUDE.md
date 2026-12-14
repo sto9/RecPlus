@@ -6,13 +6,17 @@ chunisupport のスコアや動画の長さなどで絞り込んで一覧表示�
 
 ## コマンド
 
+パッケージ管理は pnpm、開発ツールは [Vite+](https://viteplus.dev/)(`vp`)。npm / npx は使わない。
+
 ```bash
-npm install
-npm run dev         # 開発サーバ(http://localhost:5173/)。本番の API を読む
-npm run test        # Vitest(src/**/*.test.ts, worker/**/*.test.ts)
-npm run build       # 型チェック(vue-tsc -b)+ 本番ビルド(dist/)
-npm run dev:worker  # ビルド結果を Worker 経由で確認
-npm run deploy      # ビルドして deploy(ユーザーに頼まれたときだけ)
+vp install
+vp run dev          # 開発サーバ(http://localhost:5173/)。本番の API を読む
+vp run test         # Vitest(src/**/*.test.ts, worker/**/*.test.ts)
+vp run type-check   # vue-tsc -b(.vue の中まで見るのはこちらだけ)
+vp check            # 整形(oxfmt)と lint(oxlint)。vp check --fix で自動修正
+vp run build        # 型チェック + 本番ビルド(dist/)
+vp run dev:worker   # ビルド結果を Worker 経由で確認
+vp run deploy       # ビルドして deploy(ユーザーに頼まれたときだけ)
 ```
 
 ローカルの API を使うときは `.env.local` に `VITE_API_BASE=http://localhost:8787/v1`(`../api/CLAUDE.md` の手順でデータを入れる)。
