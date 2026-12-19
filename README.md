@@ -18,6 +18,9 @@ ChuniRandomTool のデザイン・絞り込みを参考に、Vue 3 + TypeScript 
 - 該当譜面を **すべて** 表示(50 件ごとにページング)
 - 各行に **譜面保管所(★ → sdvx.in)** と **譜面動画(★ → 動画 URL)** のリンク
 - 譜面ごとの MAX 率 / AJ 率(chunisupport の統計)
+- **お気に入り**(知り合い向け。API のホワイトリストに入っているユーザー ID を入力したときだけ有効)
+  - 一覧の番号(#)をクリックすると、その譜面をお気に入りに登録 / 解除する(すぐに API へ保存される)
+  - 詳細フィルタの一番下に紫色のセクションが出て、「お気に入りのみ表示」で絞り込める
 
 ## 公開先
 
@@ -47,10 +50,11 @@ vp run deploy       # ビルドして recplus.nurunchu.com にデプロイ
 
 ```
 src/
-├── api.ts          # nurunchu.com API からの取得 (全曲・動画・統計・ユーザーデータ)
+├── api.ts          # nurunchu.com API からの取得 (全曲・動画・統計・ユーザーデータ・お気に入り)
 ├── musicData.ts    # 全曲データに動画情報と統計をマージ
 ├── charts.ts       # 全曲データ + ユーザーデータ → 表示用の譜面一覧 (Chart[])
 ├── filters.ts      # 絞り込み、OVER POWER の計算、表示用ヘルパー
+├── favorites.ts    # お気に入り (譜面単位。知り合い向け)
 ├── sort.ts         # 並べ替え
 ├── settings.ts     # 設定の永続化 (localStorage)
 ├── types.ts
@@ -70,6 +74,8 @@ nurunchu.com API(ドキュメント: https://api.nurunchu.com/ )。URL は `src/
 | 譜面動画情報(`../functions` の `chuni-video-appender` の出力) | `GET /v1/otoge-music/files/musics/chunithm-videos.json` |
 | 達成人数の統計(chunisupport の CSV) | `GET /v1/otoge-music/files/stats/chunisupport_all_stat.csv` |
 | ユーザーデータ(chunisupport プロキシ) | `GET /v1/chunithm-userdata-proxy?user_name=<ユーザーID>` |
+| お気に入りを使えるユーザーか | `GET /v1/recplus/whitelist/<ユーザーID>` |
+| お気に入りの取得 / 追加 / 削除 | `GET /v1/recplus/favorites/<ユーザーID>`、`PUT` / `DELETE /v1/recplus/favorites/<ユーザーID>/<楽曲ID>/<難易度>` |
 
 動画情報と統計は `src/musicData.ts` でクライアント側にマージする。
 どちらも無い場合は該当列が空になるだけで、一覧表示は動く。

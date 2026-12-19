@@ -4,9 +4,11 @@ import type {
   ApiError,
   ShowallResponse,
   Song,
+  TargetDiff,
   UserRecord,
   VideosJson,
 } from './types'
+import { toFavoriteSet } from './favorites'
 import { mergeSongData, parseStatsCsv, type StatsMap } from './musicData'
 
 // ローカルの API (api/ で vp run dev) を使うときは .env.local に VITE_API_BASE=http://localhost:8787/v1
@@ -20,6 +22,8 @@ const VIDEOS_URL = `${API_BASE}/otoge-music/files/musics/chunithm-videos.json`
 const STATS_URL = `${API_BASE}/otoge-music/files/stats/chunisupport_all_stat.csv`
 // ユーザーデータ (chunisupport のプロキシ)
 const USER_DATA_URL = `${API_BASE}/chunithm-userdata-proxy`
+// お気に入り (ホワイトリストに入っているユーザーだけが使える)
+const RECPLUS_URL = `${API_BASE}/recplus`
 
 /**
  * 任意ファイルを取得する。未登録 (404) やネットワークエラーは null にして、全曲データの表示自体は止めない。
@@ -128,4 +132,59 @@ export async function fetchUserRecords(userName: string): Promise<UserRecord[]> 
   }
 
   return (json as ShowallResponse).records
+}
+
+// ===== お気に入り =====
+
+/**
+ * お気に入りの一覧を取得する。
+ * お気に入り機能を使えないユーザー (ホワイトリストに入っていない) や、取得に失敗したときは null を返す
+ * (一覧の表示自体は止めない)。
+ */
+export async function fetchFavorites(userName: string): Promise<Set<string> | null> {
+  const user = encodeURIComponent(userName)
+  try {
+    const check = await fetch(`${RECPLUS_URL}/whitelist/${user}`)
+    if (!check.ok) {
+      console.warn(`お気に入りの利用可否を確認できませんでした (HTTP ${check.status})`)
+      return null
+    }
+    const { allowed } = (await check.json()) as { allowed?: boolean }
+    if (!allowed) return null
+
+    const res = await fetch(`${RECPLUS_URL}/favorites/${user}`)
+    if (!res.ok) {
+      console.warn(`お気に入りを取得できませんでした (HTTP ${res.status})`)
+      return null
+    }
+    const { favorites } = (await res.json()) as { favorites?: unknown }
+    return toFavoriteSet(favorites)
+  } catch (e) {
+    console.warn('お気に入りを取得できませんでした', e)
+    return null
+  }
+}
+
+/** 譜面をお気に入りに追加 (favorite = true) または削除 (false) する。失敗したら例外を投げる。 */
+export async function saveFavorite(
+  userName: string,
+  songId: string,
+  diff: TargetDiff,
+  favorite: boolean,
+): Promise<void> {
+  const url = `${RECPLUS_URL}/favorites/${encodeURIComponent(userName)}/${encodeURIComponent(songId)}/${diff}`
+  let res: Response
+  try {
+    res = await fetch(url, { method: favorite ? 'PUT' : 'DELETE' })
+  } catch {
+    throw new Error('お気に入りを保存できませんでした (ネットワークエラー)')
+  }
+  if (!res.ok) {
+    const err = (await res.json().catch(() => null)) as ApiError | null
+    throw new Error(
+      res.status === 403
+        ? 'このユーザーはお気に入り機能を利用できません。'
+        : `お気に入りを保存できませんでした (${err?.error ?? `HTTP ${res.status}`})`,
+    )
+  }
 }

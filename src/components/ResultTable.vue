@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { favoriteKey } from '../favorites'
 import type { Chart, SortDir, SortKey } from '../types'
 import { ajRate, formatDuration, lampLabel, levelLabel, maxRate, scoreRank } from '../filters'
 
@@ -17,8 +18,16 @@ const props = defineProps<{
   scoreEnabled: boolean
   sortKey: SortKey
   sortDir: SortDir
+  /** お気に入りの譜面 (favoriteKey の集合)。お気に入り機能を使えないときは null */
+  favorites: ReadonlySet<string> | null
+  /** 保存中の譜面 (連打で二重に送らないよう、その間はクリックを受け付けない) */
+  pendingFavorites: ReadonlySet<string>
 }>()
-const emit = defineEmits<{ sort: [key: SortKey] }>()
+const emit = defineEmits<{ sort: [key: SortKey]; toggleFavorite: [chart: Chart] }>()
+
+function isFavorite(c: Chart): boolean {
+  return props.favorites?.has(favoriteKey(c.id, c.diff)) ?? false
+}
 
 // ソート可能な列 (曲名〜ランプ)
 const SORT_COLUMNS: { key: SortKey; label: string; align: string }[] = [
@@ -105,7 +114,30 @@ function rankClass(rank: string): string {
           :key="c.id + c.diff"
           class="border-b border-slate-100 transition hover:bg-accent-50/40"
         >
-          <td class="px-2 py-2 text-right text-xs text-slate-400 tabular-nums">
+          <!-- 番号。お気に入り機能を使えるユーザーには、お気に入りの切り替えボタンになる -->
+          <td
+            v-if="favorites"
+            class="px-1 py-2 text-right text-xs tabular-nums"
+            :data-favorite="isFavorite(c)"
+          >
+            <button
+              type="button"
+              class="min-w-7 cursor-pointer rounded px-1.5 py-0.5 text-right transition disabled:cursor-wait"
+              :class="
+                isFavorite(c)
+                  ? 'bg-master font-bold text-white hover:opacity-80'
+                  : 'text-slate-400 hover:bg-master/10 hover:text-master'
+              "
+              :aria-pressed="isFavorite(c)"
+              :aria-label="`${c.title} (${c.diff}) をお気に入り${isFavorite(c) ? 'から外す' : 'に登録する'}`"
+              :title="isFavorite(c) ? 'お気に入りから外す' : 'お気に入りに登録する'"
+              :disabled="pendingFavorites.has(favoriteKey(c.id, c.diff))"
+              @click="emit('toggleFavorite', c)"
+            >
+              {{ startIndex + i + 1 }}
+            </button>
+          </td>
+          <td v-else class="px-2 py-2 text-right text-xs text-slate-400 tabular-nums">
             {{ startIndex + i + 1 }}
           </td>
           <td class="max-w-[22rem] px-3 py-2">

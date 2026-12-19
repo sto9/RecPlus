@@ -33,6 +33,7 @@ vp run deploy       # ビルドして deploy(ユーザーに頼まれたとき�
 - `src/musicData.ts` … 全曲データに動画情報(`chunithm-videos.json`)と統計(`chunisupport_all_stat.csv`)をマージ。
 - `src/charts.ts` … 全曲データ + ユーザーデータ → 表示用の `Chart[]`。
 - `src/filters.ts` … 絞り込み条件(`FilterState`)、OVER POWER の計算、表示用ヘルパー。
+- `src/favorites.ts` … お気に入り(譜面単位。キーは `楽曲ID:難易度`)。API とのやり取りは `api.ts` の `fetchFavorites` / `saveFavorite`。
 - `src/sort.ts` / `src/settings.ts` … 並べ替え / localStorage への保存(保存形式を変えるときは `STORAGE_VERSION` と `parseSettings` を直す)。
 - `src/App.vue` … 状態を持ち、`components/`(UserPanel / FilterPanel / ResultTable / Pagination)を並べる。
 - `worker/index.ts` … 旧 URL(`nurunchu.com/recplus/*`)の 301 と、未知のパスのフォールバック。
@@ -47,6 +48,9 @@ vp run deploy       # ビルドして deploy(ユーザーに頼まれたとき�
 - 色は `src/style.css` の `accent-*`(アクセント。緑)と `master`(MASTER 難易度の紫)を使う。`violet-*` を直接書かない。
 - OVER POWER の計算式(`filters.ts` の `calcOverPower`)はユーザーが調整した仕様。変更するときは意図を確認する。
 - 動画情報・統計が取れなくても一覧は表示する(`fetchOptional`)。全曲データが取れないときだけエラーにする。
+- お気に入りは知り合い向けの機能。API のホワイトリストに入っているユーザー ID を取得したときだけ `App.vue` の `favorites` が Set になり、
+  それ以外(未入力・ホワイトリスト外・取得失敗)は `null` で、UI に一切出さない。ホワイトリストの管理は `../api/README.md`。
+- お気に入りの切り替えは、先に画面を変えてから保存し、失敗したら元に戻す。保存中の譜面はクリックを受け付けない(`pendingFavorites`)。
 - 本番ビルドには GA タグが入る(`../CLAUDE.md`)。
 
 ## 不明点・要確認

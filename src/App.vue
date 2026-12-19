@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { fetchAllSongs, fetchUserRecords } from './api'
+import { fetchAllSongs, fetchFavorites, fetchUserRecords, saveFavorite } from './api'
 import { buildCharts, isPlayedRecord } from './charts'
+import { favoriteKey } from './favorites'
 import { defaultFilterState, filterCharts } from './filters'
 import { loadSettings, saveSettings } from './settings'
 import { sortCharts } from './sort'
@@ -23,6 +24,14 @@ const songsError = ref('')
 const loadingUser = ref(false)
 const userError = ref('')
 const userInfo = ref('') // 取得成功時のメッセージ
+
+// お気に入り (ホワイトリストに入っているユーザーだけ。使えないときは null)
+const favorites = ref<Set<string> | null>(null)
+/** favorites を取得したときのユーザー ID (変更の送信先) */
+let favoritesUser = ''
+/** 保存のリクエストを送っている最中の譜面 */
+const pendingFavorites = ref(new Set<string>())
+const favoriteError = ref('')
 
 // 永続化する設定 (ユーザー ID・絞り込み・ソート)
 const settings = loadSettings()
@@ -52,7 +61,7 @@ const charts = computed<Chart[]>(() =>
 )
 
 const filtered = computed<Chart[]>(() =>
-  sortCharts(filterCharts(charts.value, filter), sort.key, sort.dir),
+  sortCharts(filterCharts(charts.value, filter, favorites.value), sort.key, sort.dir),
 )
 
 const pageCount = computed(() => Math.max(1, Math.ceil(filtered.value.length / PAGE_SIZE)))
@@ -93,6 +102,43 @@ function resetUser() {
   userRecords.value = null
   userError.value = ''
   userInfo.value = ''
+  favorites.value = null
+  favoritesUser = ''
+  pendingFavorites.value.clear()
+  favoriteError.value = ''
+}
+
+/** お気に入りを取得する。使えないユーザーなら何も起きない (スコアの取得とは独立に動く) */
+async function loadFavorites(name: string) {
+  const result = await fetchFavorites(name)
+  // 待っている間に別の ID で取得し直されていたら捨てる
+  if (userId.value.trim() !== name) return
+  favorites.value = result
+  favoritesUser = result ? name : ''
+}
+
+/** 行の # をクリックしたとき。画面を先に切り替えてから保存し、失敗したら元に戻す */
+async function toggleFavorite(chart: Chart) {
+  const set = favorites.value
+  const user = favoritesUser
+  if (!set || !user) return
+  const key = favoriteKey(chart.id, chart.diff)
+  if (pendingFavorites.value.has(key)) return
+
+  const next = !set.has(key)
+  const apply = (on: boolean) => (on ? set.add(key) : set.delete(key))
+  pendingFavorites.value.add(key)
+  apply(next)
+  try {
+    await saveFavorite(user, chart.id, chart.diff, next)
+    favoriteError.value = ''
+  } catch (e) {
+    apply(!next)
+    // 途中でユーザーを切り替えていたら、前のユーザーの失敗は表示しない
+    if (favorites.value === set) favoriteError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    pendingFavorites.value.delete(key)
+  }
 }
 
 async function loadUser() {
@@ -104,6 +150,7 @@ async function loadUser() {
     return
   }
   loadingUser.value = true
+  void loadFavorites(name)
   try {
     const records = await fetchUserRecords(name)
     userRecords.value = records
@@ -167,7 +214,12 @@ onMounted(() => {
           />
 
           <!-- 絞り込み -->
-          <FilterPanel v-model="filter" :score-enabled="scoreEnabled" @reset="resetFilter" />
+          <FilterPanel
+            v-model="filter"
+            :score-enabled="scoreEnabled"
+            :favorite-count="favorites ? favorites.size : null"
+            @reset="resetFilter"
+          />
         </aside>
 
         <!-- 右カラム: 結果 (PC では独立スクロール) -->
@@ -215,13 +267,26 @@ onMounted(() => {
           </div>
 
           <template v-else>
+            <div
+              v-if="favoriteError"
+              role="alert"
+              class="flex items-start justify-between gap-3 rounded-2xl bg-rose-50 p-4 text-sm text-rose-700 ring-1 ring-rose-200"
+            >
+              <span>{{ favoriteError }}</span>
+              <button type="button" class="shrink-0 font-semibold" @click="favoriteError = ''">
+                閉じる
+              </button>
+            </div>
             <ResultTable
               :charts="pagedCharts"
               :start-index="startIndex"
               :score-enabled="scoreEnabled"
               :sort-key="sort.key"
               :sort-dir="sort.dir"
+              :favorites="favorites"
+              :pending-favorites="pendingFavorites"
               @sort="handleSort"
+              @toggle-favorite="toggleFavorite"
             />
             <Pagination v-model:page="page" :page-count="pageCount" />
           </template>

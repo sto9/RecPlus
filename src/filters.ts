@@ -1,3 +1,4 @@
+import { favoriteKey } from './favorites'
 import type { Chart } from './types'
 
 // MASTER / ULTIMA 譜面が属する 7 ジャンル (WORLD'S END は対象外)
@@ -69,6 +70,8 @@ export interface FilterState {
   videoLenMax: number | null
   // 未プレイ除外
   excludeUnplayed: boolean
+  // お気に入りのみ (お気に入り機能を使えるユーザーだけに効く)
+  favoritesOnly: boolean
 }
 
 export function defaultFilterState(): FilterState {
@@ -98,6 +101,7 @@ export function defaultFilterState(): FilterState {
     videoLenMin: null,
     videoLenMax: null,
     excludeUnplayed: false,
+    favoritesOnly: false,
   }
 }
 
@@ -135,7 +139,17 @@ function normalizeTitle(s: string): string {
   return s.replace(/\s+/g, '').toLowerCase()
 }
 
-export function filterCharts(charts: Chart[], f: FilterState): Chart[] {
+/**
+ * 譜面を条件で絞り込む。
+ * favorites はお気に入りの譜面 (favoriteKey の集合)。お気に入り機能を使えないときは null で、
+ * その場合「お気に入りのみ」は無視する (保存された設定が残っていても全件が消えないように)。
+ */
+export function filterCharts(
+  charts: Chart[],
+  f: FilterState,
+  favorites: ReadonlySet<string> | null = null,
+): Chart[] {
+  const favoritesOnly = f.favoritesOnly && favorites !== null
   const titleQuery = normalizeTitle(f.titleQuery)
   const scoreLower = numOrNull(f.scoreLower)
   const scoreUpper = numOrNull(f.scoreUpper)
@@ -184,6 +198,9 @@ export function filterCharts(charts: Chart[], f: FilterState): Chart[] {
 
     // 未プレイ除外
     if (f.excludeUnplayed && !c.played) return false
+
+    // お気に入りのみ
+    if (favoritesOnly && !favorites.has(favoriteKey(c.id, c.diff))) return false
 
     return true
   })

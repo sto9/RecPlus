@@ -4,7 +4,11 @@ import { ACHIEVEMENT_OPTIONS, GENRES, LEVEL_OPTIONS, type FilterState } from '..
 
 const filter = defineModel<FilterState>({ required: true })
 
-defineProps<{ scoreEnabled: boolean }>()
+defineProps<{
+  scoreEnabled: boolean
+  /** お気に入りの件数。お気に入り機能を使えないユーザーでは null (セクションごと出さない) */
+  favoriteCount: number | null
+}>()
 const emit = defineEmits<{ reset: [] }>()
 
 const advancedOpen = ref(true)
@@ -285,6 +289,31 @@ function allGenres(on: boolean) {
           >
             条件をリセット
           </button>
+        </div>
+
+        <!-- お気に入り (お気に入り機能を使えるユーザーにだけ出す) -->
+        <div
+          v-if="favoriteCount !== null"
+          data-testid="favorite-filter"
+          class="rounded-xl bg-master/10 p-3 ring-1 ring-master/30"
+        >
+          <div class="mb-2 flex items-center justify-between">
+            <h4 class="text-xs font-bold text-master">お気に入り</h4>
+            <span class="text-[11px] text-master/70">{{ favoriteCount.toLocaleString() }} 件</span>
+          </div>
+          <label
+            class="flex w-fit cursor-pointer select-none items-center gap-2 text-sm text-slate-700"
+          >
+            <input
+              type="checkbox"
+              v-model="filter.favoritesOnly"
+              class="size-4 rounded border-master/50 accent-master focus:ring-master"
+            />
+            お気に入りのみ表示
+          </label>
+          <p class="mt-1.5 text-[11px] text-slate-500">
+            一覧の番号（#）をクリックすると、お気に入りに登録・解除できます。
+          </p>
         </div>
       </div>
     </div>
