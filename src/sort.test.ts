@@ -20,8 +20,10 @@ function chart(over: Partial<Chart>): Chart {
     isFullcombo: false,
     isAlljustice: false,
     played: false,
-    op: null,
-    theoreticalOp: null,
+    masterOp: null,
+    ultimaOp: null,
+    masterTheoreticalOp: null,
+    ultimaTheoreticalOp: null,
     ...over,
   }
 }

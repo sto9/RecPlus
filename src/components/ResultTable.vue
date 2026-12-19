@@ -6,6 +6,10 @@ import { ajRate, formatDuration, lampLabel, levelLabel, maxRate, scoreRank } fro
 function opStr(op: number | null): string {
   return op == null ? '-' : op.toFixed(2)
 }
+/** a が b より低いか (両方数値のときのみ true。同率・null は false)。 */
+function isLower(a: number | null, b: number | null): boolean {
+  return a != null && b != null && a < b
+}
 
 const props = defineProps<{
   charts: Chart[]
@@ -150,14 +154,68 @@ function rankClass(rank: string): string {
               <div v-if="c.played" class="text-xs" :class="rankClass(scoreRank(c.score))">
                 {{ scoreRank(c.score) }}
               </div>
-              <!-- 単曲 OP / 理論値 (MAS / ULT それぞれ独立に算出。色は難易度に合わせる) -->
               <div
-                v-if="c.op != null"
+                v-if="c.masterOp != null || c.ultimaOp != null"
                 class="text-[11px] font-semibold"
-                :class="c.diff === 'ULT' ? 'text-slate-900' : 'text-master'"
                 title="単曲 OVER POWER / 理論値"
               >
-                {{ opStr(c.op) }} / {{ opStr(c.theoreticalOp) }}
+                <!-- MASTER と ULTIMA が両方ある曲: 3 ブロック (OP値 / 理論値) -->
+                <template v-if="c.hasMaster && c.hasUltima">
+                  <div class="flex items-center justify-end gap-1">
+                    <!-- ブロック1: OP 値 (低いほうに打消し線・薄い文字) -->
+                    <div class="flex flex-col items-end">
+                      <span
+                        class="text-master"
+                        :class="isLower(c.masterOp, c.ultimaOp) ? 'line-through opacity-40' : ''"
+                      >
+                        {{ opStr(c.masterOp) }}
+                      </span>
+                      <span
+                        class="text-slate-900"
+                        :class="isLower(c.ultimaOp, c.masterOp) ? 'line-through opacity-40' : ''"
+                      >
+                        {{ opStr(c.ultimaOp) }}
+                      </span>
+                    </div>
+                    <!-- ブロック2: / (上下中央・縦に引き延ばす) -->
+                    <span class="inline-block scale-y-[2.2] leading-none text-slate-400">/</span>
+                    <!-- ブロック3: 理論値 (低いほうに打消し線・薄い文字) -->
+                    <div class="flex flex-col items-start">
+                      <span
+                        class="text-master"
+                        :class="
+                          isLower(c.masterTheoreticalOp, c.ultimaTheoreticalOp)
+                            ? 'line-through opacity-40'
+                            : ''
+                        "
+                      >
+                        {{ opStr(c.masterTheoreticalOp) }}
+                      </span>
+                      <span
+                        class="text-slate-900"
+                        :class="
+                          isLower(c.ultimaTheoreticalOp, c.masterTheoreticalOp)
+                            ? 'line-through opacity-40'
+                            : ''
+                        "
+                      >
+                        {{ opStr(c.ultimaTheoreticalOp) }}
+                      </span>
+                    </div>
+                  </div>
+                </template>
+                <!-- ULTIMA のみ (念のため) -->
+                <template v-else-if="c.hasUltima">
+                  <div class="text-slate-900">
+                    {{ opStr(c.ultimaOp) }} / {{ opStr(c.ultimaTheoreticalOp) }}
+                  </div>
+                </template>
+                <!-- MASTER のみ -->
+                <template v-else>
+                  <div class="text-master">
+                    {{ opStr(c.masterOp) }} / {{ opStr(c.masterTheoreticalOp) }}
+                  </div>
+                </template>
               </div>
             </template>
             <span v-else class="text-xs text-slate-300">—</span>

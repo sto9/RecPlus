@@ -19,37 +19,42 @@ const song: Song = {
 }
 
 describe('buildCharts の OP', () => {
-  it('MAS / ULT それぞれ独立に OP と理論値を持つ', () => {
+  it('同じ曲の MAS / ULT は、両難易度の OP と理論値を共有する', () => {
     const records: UserRecord[] = [
       { id: 'song1', diff: 'MAS', score: 1010000, is_fullcombo: 1, is_alljustice: 1 }, // AJC
       { id: 'song1', diff: 'ULT', score: 1000000, is_fullcombo: 0, is_alljustice: 0 }, // SS
     ]
     const [mas, ult] = buildCharts([song], records)
-
-    // MAS: 理論値 (14.5+3)×5 = 87.5。ULT の有無に依らず自分の OP を持つ
     expect(mas.diff).toBe('MAS')
-    expect(mas.op).toBeCloseTo(87.5)
-    expect(mas.theoreticalOp).toBeCloseTo(87.5)
-
-    // ULT: SS ちょうど → (15.0+1.0)×5 = 80.0 / 理論値 (15.0+3)×5 = 90.0
     expect(ult.diff).toBe('ULT')
-    expect(ult.op).toBeCloseTo(80.0)
-    expect(ult.theoreticalOp).toBeCloseTo(90.0)
+
+    for (const c of [mas, ult]) {
+      // MAS: 理論値 (14.5+3)×5 = 87.5
+      expect(c.masterOp).toBeCloseTo(87.5)
+      expect(c.masterTheoreticalOp).toBeCloseTo(87.5)
+      // ULT: SS ちょうど → (15.0+1.0)×5 = 80.0 / 理論値 (15.0+3)×5 = 90.0
+      expect(c.ultimaOp).toBeCloseTo(80.0)
+      expect(c.ultimaTheoreticalOp).toBeCloseTo(90.0)
+    }
   })
 
-  it('未プレイは op=null・理論値あり、定数なしは両方 null', () => {
+  it('未プレイは OP が null・理論値あり、定数なしは両方 null', () => {
     const noConst: Song = {
       ...song,
       meta: { ...song.meta, id: 'song2', title: 'Song 2' },
       data: { MAS: chartData(0) },
     }
     const [mas, ult, mas2] = buildCharts([song, noConst], null)
-    expect(mas.op).toBeNull()
-    expect(mas.theoreticalOp).toBeCloseTo(87.5)
-    expect(ult.op).toBeNull()
-    expect(ult.theoreticalOp).toBeCloseTo(90.0)
-    expect(mas2.op).toBeNull()
-    expect(mas2.theoreticalOp).toBeNull()
+    for (const c of [mas, ult]) {
+      expect(c.masterOp).toBeNull()
+      expect(c.ultimaOp).toBeNull()
+      expect(c.masterTheoreticalOp).toBeCloseTo(87.5)
+      expect(c.ultimaTheoreticalOp).toBeCloseTo(90.0)
+    }
+    expect(mas2.masterOp).toBeNull()
+    expect(mas2.masterTheoreticalOp).toBeNull()
+    expect(mas2.ultimaOp).toBeNull()
+    expect(mas2.ultimaTheoreticalOp).toBeNull()
   })
 
   it('未プレイ補完のレコード (is_played=false) は未プレイとして扱う', () => {
@@ -59,7 +64,8 @@ describe('buildCharts の OP', () => {
     ]
     const [mas, ult] = buildCharts([song], records)
     expect(mas.played).toBe(false)
-    expect(mas.op).toBeNull()
+    expect(mas.masterOp).toBeNull()
+    expect(mas.ultimaOp).not.toBeNull()
     expect(ult.played).toBe(true)
     expect(ult.score).toBe(1005000)
   })
