@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { fetchAllSongs, fetchFavorites, fetchUserData, saveFavorite } from './api'
+import { fetchAllSongs, fetchFavorites, fetchUserRecords, saveFavorite } from './api'
 import { buildCharts, isPlayedRecord } from './charts'
 import { favoriteKey } from './favorites'
 import { defaultFilterState, filterCharts } from './filters'
@@ -26,12 +26,11 @@ const songsError = ref('')
 const loadingUser = ref(false)
 const userError = ref('')
 const userInfo = ref('') // 取得成功時のメッセージ
-const userName = ref('') // 取得したユーザーの名前 (プレイヤー名。取れなければユーザー ID)
 
 // お気に入り (ホワイトリストに入っているユーザーだけ。使えないときは null)
 const favorites = ref<Set<string> | null>(null)
 /** favorites を取得したときのユーザー ID (変更の送信先) */
-let favoritesUser = ''
+const favoritesUser = ref('')
 /** 保存のリクエストを送っている最中の譜面 */
 const pendingFavorites = ref(new Set<string>())
 const favoriteError = ref('')
@@ -65,6 +64,11 @@ function handleSort(key: SortKey) {
 }
 
 // ----- 算出 -----
+// 認証バッジを出すか: 入力欄の ID が、ホワイトリストに入っていると確認できた ID のままのとき
+const verified = computed(
+  () => favorites.value !== null && userId.value.trim() === favoritesUser.value,
+)
+
 const scoreEnabled = computed(() => userRecords.value !== null)
 
 const charts = computed<Chart[]>(() =>
@@ -119,9 +123,8 @@ function resetUser() {
   userRecords.value = null
   userError.value = ''
   userInfo.value = ''
-  userName.value = ''
   favorites.value = null
-  favoritesUser = ''
+  favoritesUser.value = ''
   pendingFavorites.value.clear()
   favoriteError.value = ''
 }
@@ -132,13 +135,13 @@ async function loadFavorites(name: string) {
   // 待っている間に別の ID で取得し直されていたら捨てる
   if (userId.value.trim() !== name) return
   favorites.value = result
-  favoritesUser = result ? name : ''
+  favoritesUser.value = result ? name : ''
 }
 
 /** 行の # をクリックしたとき。画面を先に切り替えてから保存し、失敗したら元に戻す */
 async function toggleFavorite(chart: Chart) {
   const set = favorites.value
-  const user = favoritesUser
+  const user = favoritesUser.value
   if (!set || !user) return
   const key = favoriteKey(chart.id, chart.diff)
   if (pendingFavorites.value.has(key)) return
@@ -170,9 +173,8 @@ async function loadUser() {
   loadingUser.value = true
   void loadFavorites(name)
   try {
-    const { records, playerName } = await fetchUserData(name)
+    const records = await fetchUserRecords(name)
     userRecords.value = records
-    userName.value = playerName || name
     const playedCount = records.filter(isPlayedRecord).length
     userInfo.value = `${playedCount.toLocaleString()} 件のプレイ記録を読み込みました`
     page.value = 1
@@ -251,8 +253,7 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
             :loading="loadingUser"
             :error="userError"
             :info="userInfo"
-            :user-name="userName"
-            :verified="favorites !== null"
+            :verified="verified"
             @load="loadUser"
             @clear="clearUser"
           />

@@ -6,9 +6,7 @@ defineProps<{
   error: string
   /** 取得成功時のメッセージ */
   info: string
-  /** 取得したユーザーの名前 (プレイヤー名。取れなければユーザー ID) */
-  userName: string
-  /** ホワイトリストに登録されているユーザーか (名前の右に認証バッジを出す) */
+  /** ホワイトリストに登録されているユーザーか (ユーザー ID の入力欄の右端に認証バッジを出す) */
   verified: boolean
 }>()
 const emit = defineEmits<{ load: []; clear: [] }>()
@@ -22,34 +20,23 @@ const userId = defineModel<string>('userId', { required: true })
     </label>
     <p class="mb-3 text-xs text-slate-400">入力するとスコア・達成状況を反映します（任意）。</p>
     <div class="flex gap-2">
-      <input
-        id="user-id"
-        v-model="userId"
-        type="text"
-        maxlength="30"
-        placeholder="例: chunithm"
-        autocomplete="off"
-        class="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
-        @keyup.enter="emit('load')"
-      />
-      <button
-        type="button"
-        class="shrink-0 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-700 disabled:opacity-50"
-        :disabled="loading"
-        @click="emit('load')"
-      >
-        {{ loading ? '取得中…' : '取得' }}
-      </button>
-    </div>
-    <p v-if="error" class="mt-2 text-xs font-medium text-rose-600">{{ error }}</p>
-    <div v-else-if="info" class="mt-3">
-      <div v-if="userName" class="flex items-center gap-1" data-testid="user-name">
-        <span class="min-w-0 truncate text-sm font-bold text-slate-800">{{ userName }}</span>
+      <div class="relative min-w-0 flex-1">
+        <input
+          id="user-id"
+          v-model="userId"
+          type="text"
+          maxlength="30"
+          placeholder="例: chunithm"
+          autocomplete="off"
+          class="w-full rounded-lg border border-slate-300 py-2 pl-3 text-sm focus:border-accent-500 focus:ring-1 focus:ring-accent-500"
+          :class="verified ? 'pr-9' : 'pr-3'"
+          @keyup.enter="emit('load')"
+        />
         <!-- 認証バッジ (ホワイトリストに登録されているユーザー) -->
         <svg
           v-if="verified"
           data-testid="verified-badge"
-          class="size-5 shrink-0 text-master"
+          class="pointer-events-auto absolute top-1/2 right-2.5 size-5 -translate-y-1/2 text-master"
           viewBox="0 0 24 24"
           fill="currentColor"
           role="img"
@@ -69,7 +56,18 @@ const userId = defineModel<string>('userId', { required: true })
           />
         </svg>
       </div>
-      <div class="mt-1 flex items-center justify-between text-xs">
+      <button
+        type="button"
+        class="shrink-0 rounded-lg bg-accent-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-700 disabled:opacity-50"
+        :disabled="loading"
+        @click="emit('load')"
+      >
+        {{ loading ? '取得中…' : '取得' }}
+      </button>
+    </div>
+    <p v-if="error" class="mt-2 text-xs font-medium text-rose-600">{{ error }}</p>
+    <div v-else-if="info">
+      <div class="mt-2 flex items-center justify-between text-xs">
         <span class="font-medium text-emerald-600">{{ info }}</span>
         <button type="button" class="text-slate-400 hover:underline" @click="emit('clear')">
           クリア

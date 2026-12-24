@@ -85,8 +85,6 @@ export interface UserRecord {
 }
 
 export interface ShowallResponse {
-  /** プレイヤー情報 (API v2.2.0 以降) */
-  player?: { name?: string }
   records: UserRecord[]
   [key: string]: unknown
 }
