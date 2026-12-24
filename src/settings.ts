@@ -1,4 +1,5 @@
 // 設定の永続化 (localStorage に 1 つの JSON として保存)。
+import { defaultColumns, parseColumns, type ColumnSetting } from './columns'
 import { defaultFilterState, type FilterState } from './filters'
 import { DEFAULT_SORT, SORT_KEYS } from './sort'
 import type { SortDir, SortKey } from './types'
@@ -10,6 +11,8 @@ export interface Settings {
   userId: string
   filter: FilterState
   sort: { key: SortKey; dir: SortDir }
+  /** 一覧の列 (表示するか・並び順・幅) */
+  columns: ColumnSetting[]
 }
 
 /** 保存形式のバージョン。2 = chunisupport 専用 (userId は chunisupport の ID) */
@@ -21,10 +24,16 @@ interface StoredSettings {
   userId: string
   filter: Omit<FilterState, 'titleQuery'>
   sort: Settings['sort']
+  columns: ColumnSetting[]
 }
 
 export function defaultSettings(): Settings {
-  return { userId: '', filter: defaultFilterState(), sort: { ...DEFAULT_SORT } }
+  return {
+    userId: '',
+    filter: defaultFilterState(),
+    sort: { ...DEFAULT_SORT },
+    columns: defaultColumns(),
+  }
 }
 
 /**
@@ -57,6 +66,8 @@ export function parseSettings(saved: unknown): Settings {
     if (SORT_KEYS.includes(s.sort.key)) settings.sort.key = s.sort.key
     if (s.sort.dir === 'asc' || s.sort.dir === 'desc') settings.sort.dir = s.sort.dir
   }
+
+  settings.columns = parseColumns(s.columns)
   return settings
 }
 
@@ -77,6 +88,7 @@ export function saveSettings(settings: Settings): void {
       userId: settings.userId,
       filter,
       sort: settings.sort,
+      columns: settings.columns,
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
   } catch {

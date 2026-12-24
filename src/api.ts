@@ -83,11 +83,17 @@ export async function fetchAllSongs(): Promise<Song[]> {
 
 export class UserDataError extends Error {}
 
+export interface UserData {
+  /** プレイヤー名 (ゲーム内の名前)。API が返さなかった場合は空文字 */
+  playerName: string
+  records: UserRecord[]
+}
+
 /**
- * chunisupport ユーザーの譜面ごとのプレイ記録を取得する (未プレイの譜面も is_played=false で含まれる)。
+ * chunisupport ユーザーのプレイヤー名と、譜面ごとのプレイ記録を取得する (未プレイの譜面も is_played=false で含まれる)。
  * API がエラー (4xx/5xx) を返した場合や records が無い場合は UserDataError を投げる。
  */
-export async function fetchUserRecords(userName: string): Promise<UserRecord[]> {
+export async function fetchUserData(userName: string): Promise<UserData> {
   const params = new URLSearchParams({ user_name: userName })
   let res: Response
   try {
@@ -131,7 +137,9 @@ export async function fetchUserRecords(userName: string): Promise<UserRecord[]> 
     throw new UserDataError('譜面ごとのスコアを取得できませんでした。')
   }
 
-  return (json as ShowallResponse).records
+  const data = json as ShowallResponse
+  const name = data.player?.name
+  return { playerName: typeof name === 'string' ? name : '', records: data.records }
 }
 
 // ===== お気に入り =====

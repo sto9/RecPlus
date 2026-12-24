@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { fetchAllSongs, fetchFavorites, fetchUserRecords, saveFavorite } from './api'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { fetchAllSongs, fetchFavorites, fetchUserData, saveFavorite } from './api'
 import { buildCharts, isPlayedRecord } from './charts'
 import { favoriteKey } from './favorites'
 import { defaultFilterState, filterCharts } from './filters'
 import { loadSettings, saveSettings } from './settings'
 import { sortCharts } from './sort'
+import { SETTINGS_HASH, viewFromHash } from './view'
 import type { Chart, SortKey, Song, UserRecord } from './types'
+import ColumnSettings from './components/ColumnSettings.vue'
 import FilterPanel from './components/FilterPanel.vue'
 import Pagination from './components/Pagination.vue'
 import ResultTable from './components/ResultTable.vue'
@@ -24,6 +26,7 @@ const songsError = ref('')
 const loadingUser = ref(false)
 const userError = ref('')
 const userInfo = ref('') // 取得成功時のメッセージ
+const userName = ref('') // 取得したユーザーの名前 (プレイヤー名。取れなければユーザー ID)
 
 // お気に入り (ホワイトリストに入っているユーザーだけ。使えないときは null)
 const favorites = ref<Set<string> | null>(null)
@@ -33,15 +36,23 @@ let favoritesUser = ''
 const pendingFavorites = ref(new Set<string>())
 const favoriteError = ref('')
 
-// 永続化する設定 (ユーザー ID・絞り込み・ソート)
+// 永続化する設定 (ユーザー ID・絞り込み・ソート・列)
 const settings = loadSettings()
 const userId = ref(settings.userId)
 const filter = reactive(settings.filter)
 const sort = reactive(settings.sort)
+const columns = ref(settings.columns)
 const page = ref(1)
 
 function persist() {
-  saveSettings({ userId: userId.value, filter, sort })
+  saveSettings({ userId: userId.value, filter, sort, columns: columns.value })
+}
+
+// ----- 画面 (一覧 / 表示設定)。フッターのリンクで切り替える -----
+const view = ref(viewFromHash(location.hash))
+function onHashChange() {
+  view.value = viewFromHash(location.hash)
+  window.scrollTo(0, 0)
 }
 
 function handleSort(key: SortKey) {
@@ -84,6 +95,12 @@ watch(
   { deep: true },
 )
 watch(sort, persist)
+watch(columns, persist)
+
+// 表示設定のプレビューに出す譜面 (いま一覧に出ているものの先頭)
+const previewCharts = computed(() =>
+  (filtered.value.length ? filtered.value : charts.value).slice(0, 5),
+)
 
 // ----- アクション -----
 async function loadSongs() {
@@ -102,6 +119,7 @@ function resetUser() {
   userRecords.value = null
   userError.value = ''
   userInfo.value = ''
+  userName.value = ''
   favorites.value = null
   favoritesUser = ''
   pendingFavorites.value.clear()
@@ -152,8 +170,9 @@ async function loadUser() {
   loadingUser.value = true
   void loadFavorites(name)
   try {
-    const records = await fetchUserRecords(name)
+    const { records, playerName } = await fetchUserData(name)
     userRecords.value = records
+    userName.value = playerName || name
     const playedCount = records.filter(isPlayedRecord).length
     userInfo.value = `${playedCount.toLocaleString()} 件のプレイ記録を読み込みました`
     page.value = 1
@@ -180,7 +199,9 @@ onMounted(() => {
   // ページを開いた瞬間に裏で並行して取得を開始する
   loadSongs()
   if (userId.value.trim()) loadUser()
+  window.addEventListener('hashchange', onHashChange)
 })
+onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
 </script>
 
 <template>
@@ -198,7 +219,28 @@ onMounted(() => {
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:min-h-0 lg:flex-1">
+    <!-- 表示設定 (フッターのリンクから開く) -->
+    <main
+      v-if="view === 'settings'"
+      class="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain"
+    >
+      <a
+        href="#/"
+        class="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
+      >
+        ← 一覧に戻る
+      </a>
+      <ColumnSettings
+        v-model="columns"
+        :preview-charts="previewCharts"
+        :score-enabled="scoreEnabled"
+        :sort-key="sort.key"
+        :sort-dir="sort.dir"
+      />
+    </main>
+
+    <!-- 一覧 -->
+    <main v-else class="mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:min-h-0 lg:flex-1">
       <div class="grid grid-cols-1 gap-6 py-6 lg:h-full lg:grid-cols-[360px_1fr] lg:py-0">
         <!-- 左カラム: ユーザー + 絞り込み (PC では独立スクロール) -->
         <aside
@@ -209,6 +251,8 @@ onMounted(() => {
             :loading="loadingUser"
             :error="userError"
             :info="userInfo"
+            :user-name="userName"
+            :verified="favorites !== null"
             @load="loadUser"
             @clear="clearUser"
           />
@@ -285,6 +329,7 @@ onMounted(() => {
               :sort-dir="sort.dir"
               :favorites="favorites"
               :pending-favorites="pendingFavorites"
+              :columns="columns"
               @sort="handleSort"
               @toggle-favorite="toggleFavorite"
             />
@@ -298,6 +343,12 @@ onMounted(() => {
       class="mx-auto w-full max-w-[1800px] shrink-0 px-4 py-8 text-center text-xs text-slate-400 sm:px-6 lg:py-3"
     >
       データ: chunisupport / 譜面保管所 (sdvx.in)。本ツールは非公式です。
+      <span class="mx-1 text-slate-300">|</span>
+      <a
+        :href="view === 'settings' ? '#/' : SETTINGS_HASH"
+        class="underline decoration-slate-300 underline-offset-2 hover:text-slate-600"
+        >{{ view === 'settings' ? '一覧に戻る' : '表示設定' }}</a
+      >
     </footer>
   </div>
 </template>

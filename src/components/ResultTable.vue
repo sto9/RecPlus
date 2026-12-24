@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { columnDef, type ColumnId, type ColumnSetting } from '../columns'
 import { favoriteKey } from '../favorites'
 import type { Chart, SortDir, SortKey } from '../types'
 import { ajRate, formatDuration, lampLabel, levelLabel, maxRate, scoreRank } from '../filters'
@@ -22,26 +24,109 @@ const props = defineProps<{
   favorites: ReadonlySet<string> | null
   /** 保存中の譜面 (連打で二重に送らないよう、その間はクリックを受け付けない) */
   pendingFavorites: ReadonlySet<string>
+  /** 列の設定 (表示するか・並び順・幅)。表示する列だけをこの順で描く */
+  columns: ColumnSetting[]
+  /** 見出しの右端をドラッグして列幅を変えられるようにする (表示設定のプレビュー用) */
+  resizable?: boolean
 }>()
-const emit = defineEmits<{ sort: [key: SortKey]; toggleFavorite: [chart: Chart] }>()
+const emit = defineEmits<{
+  sort: [key: SortKey]
+  toggleFavorite: [chart: Chart]
+  resizeColumn: [id: ColumnId, width: number]
+}>()
+
+// ----- 列 -----
+const cols = computed(() =>
+  props.columns.filter((c) => c.visible).map((c) => ({ ...c, def: columnDef(c.id) })),
+)
+type Col = (typeof cols.value)[number]
+
+/**
+ * 表示する列がすべて幅指定のときは、余った幅を受け持つ空の列を末尾に足す
+ * (表は親の幅いっぱいに広がるので、受け皿が無いと指定した幅より広がってしまう)。
+ */
+const needsFiller = computed(() => cols.value.every((c) => c.width !== null))
+
+const ALIGN_CLASS = { left: 'text-left', center: 'text-center', right: 'text-right' } as const
+
+/** 幅を指定した列は、見出しもセルもその幅に固定する */
+function sizeStyle(col: Col) {
+  if (col.width === null) return undefined
+  const width = `${col.width}px`
+  return { width, minWidth: width, maxWidth: width }
+}
+
+/** セル (td) のクラス */
+function cellClass(col: Col, c: Chart): string {
+  const sized = col.width !== null ? ' overflow-hidden' : ''
+  switch (col.id) {
+    case 'index':
+      return (
+        (props.favorites
+          ? 'px-1 py-2 text-right text-xs tabular-nums'
+          : 'px-2 py-2 text-right text-xs text-slate-400 tabular-nums') + sized
+      )
+    case 'title':
+      // 幅が自動のときは、長い曲名で列が広がりすぎないよう上限を付ける
+      return `px-3 py-2${col.width === null ? ' max-w-[22rem]' : sized}`
+    case 'const':
+      return `px-2 py-2 text-center tabular-nums ${
+        !c.const ? 'text-slate-400' : c.isConstUnknown ? 'italic text-rose-600' : 'text-slate-600'
+      }${sized}`
+    case 'genre':
+      return `px-2 py-2 text-center text-xs text-slate-500 whitespace-nowrap${sized}`
+    case 'bpm':
+    case 'video':
+      return `px-2 py-2 text-center tabular-nums text-slate-600${sized}`
+    case 'score':
+    case 'statMax':
+    case 'statAj':
+      return `px-2 py-2 text-right tabular-nums${sized}`
+    default:
+      return `px-2 py-2 text-center${sized}`
+  }
+}
+
+/** セル (td) のツールチップ */
+function cellTitle(id: ColumnId, c: Chart): string | undefined {
+  switch (id) {
+    case 'const':
+      return c.const && c.isConstUnknown ? '譜面定数は未確定です' : undefined
+    case 'statMax':
+      return c.statMaxCount != null
+        ? `${fmtCount(c.statMaxCount)} / ${fmtCount(c.statPlayCount)} 人`
+        : undefined
+    case 'statAj':
+      return c.statAjCount != null
+        ? `${fmtCount(c.statAjCount)} / ${fmtCount(c.statPlayCount)} 人`
+        : undefined
+    default:
+      return undefined
+  }
+}
+
+// ----- 列幅のドラッグ (resizable のときだけ) -----
+function startResize(event: PointerEvent, id: ColumnId) {
+  const handle = event.currentTarget as HTMLElement
+  const th = handle.closest('th')
+  if (!th) return
+  const startX = event.clientX
+  const startWidth = th.getBoundingClientRect().width
+  handle.setPointerCapture(event.pointerId)
+  const onMove = (e: PointerEvent) => emit('resizeColumn', id, startWidth + e.clientX - startX)
+  const onEnd = () => {
+    handle.removeEventListener('pointermove', onMove)
+    handle.removeEventListener('pointerup', onEnd)
+    handle.removeEventListener('pointercancel', onEnd)
+  }
+  handle.addEventListener('pointermove', onMove)
+  handle.addEventListener('pointerup', onEnd)
+  handle.addEventListener('pointercancel', onEnd)
+}
 
 function isFavorite(c: Chart): boolean {
   return props.favorites?.has(favoriteKey(c.id, c.diff)) ?? false
 }
-
-// ソート可能な列 (曲名〜ランプ)
-const SORT_COLUMNS: { key: SortKey; label: string; align: string }[] = [
-  { key: 'title', label: '曲名 / アーティスト', align: 'text-left' },
-  { key: 'diff', label: '難易度', align: 'text-center' },
-  { key: 'const', label: '定数', align: 'text-center' },
-  { key: 'genre', label: 'ジャンル', align: 'text-center' },
-  { key: 'bpm', label: 'BPM', align: 'text-center' },
-  { key: 'video', label: '動画長', align: 'text-center' },
-  { key: 'score', label: 'スコア / OP', align: 'text-right' },
-  { key: 'lamp', label: 'ランプ', align: 'text-center' },
-  { key: 'statMax', label: 'MAX率', align: 'text-right' },
-  { key: 'statAj', label: 'AJ率', align: 'text-right' },
-]
 
 /** 達成率を小数1桁の % へ。null は '—'。 */
 function fmtRate(r: number | null): string {
@@ -82,30 +167,39 @@ function rankClass(rank: string): string {
     <table class="w-full border-collapse text-sm">
       <thead>
         <tr class="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
-          <th class="px-2 py-2.5 text-right font-semibold">#</th>
           <th
-            v-for="col in SORT_COLUMNS"
-            :key="col.key"
-            class="select-none px-2 py-2.5 font-semibold whitespace-nowrap first:px-3"
-            :class="col.align"
+            v-for="col in cols"
+            :key="col.id"
+            :data-col="col.id"
+            class="relative select-none px-2 py-2.5 font-semibold whitespace-nowrap"
+            :class="[ALIGN_CLASS[col.def.align], col.width !== null && 'overflow-hidden']"
+            :style="sizeStyle(col)"
           >
             <button
+              v-if="col.def.sortKey"
               type="button"
               class="inline-flex cursor-pointer items-center gap-1 transition hover:text-accent-600"
-              :class="sortKey === col.key ? 'text-accent-600' : ''"
-              @click="emit('sort', col.key)"
+              :class="sortKey === col.def.sortKey ? 'text-accent-600' : ''"
+              @click="emit('sort', col.def.sortKey)"
             >
-              <span>{{ col.label }}</span>
+              <span>{{ col.def.label }}</span>
               <span
                 class="text-[10px]"
-                :class="sortKey === col.key ? 'text-accent-500' : 'text-slate-300'"
+                :class="sortKey === col.def.sortKey ? 'text-accent-500' : 'text-slate-300'"
               >
-                {{ arrow(col.key) }}
+                {{ arrow(col.def.sortKey) }}
               </span>
             </button>
+            <template v-else>{{ col.def.label }}</template>
+            <!-- 列幅のつまみ (表示設定のプレビューだけ) -->
+            <span
+              v-if="resizable"
+              class="absolute inset-y-0 right-0 w-2.5 cursor-col-resize touch-none border-r-2 border-slate-300 transition hover:border-accent-500 hover:bg-accent-400/30"
+              :title="`${col.def.name ?? col.def.label} の幅をドラッグで変更`"
+              @pointerdown.prevent="startResize($event, col.id)"
+            ></span>
           </th>
-          <th class="px-2 py-2.5 text-center font-semibold whitespace-nowrap">保管所</th>
-          <th class="px-2 py-2.5 text-center font-semibold whitespace-nowrap">動画</th>
+          <th v-if="needsFiller" aria-hidden="true"></th>
         </tr>
       </thead>
       <tbody>
@@ -114,205 +208,195 @@ function rankClass(rank: string): string {
           :key="c.id + c.diff"
           class="border-b border-slate-100 transition hover:bg-accent-50/40"
         >
-          <!-- 番号。お気に入り機能を使えるユーザーには、お気に入りの切り替えボタンになる -->
           <td
-            v-if="favorites"
-            class="px-1 py-2 text-right text-xs tabular-nums"
-            :data-favorite="isFavorite(c)"
+            v-for="col in cols"
+            :key="col.id"
+            :class="cellClass(col, c)"
+            :style="sizeStyle(col)"
+            :title="cellTitle(col.id, c)"
+            :data-favorite="col.id === 'index' && favorites ? isFavorite(c) : undefined"
           >
-            <button
-              type="button"
-              class="min-w-7 cursor-pointer rounded px-1.5 py-0.5 text-right transition disabled:cursor-wait"
-              :class="
-                isFavorite(c)
-                  ? 'bg-master font-bold text-white hover:opacity-80'
-                  : 'text-slate-400 hover:bg-master/10 hover:text-master'
-              "
-              :aria-pressed="isFavorite(c)"
-              :aria-label="`${c.title} (${c.diff}) をお気に入り${isFavorite(c) ? 'から外す' : 'に登録する'}`"
-              :title="isFavorite(c) ? 'お気に入りから外す' : 'お気に入りに登録する'"
-              :disabled="pendingFavorites.has(favoriteKey(c.id, c.diff))"
-              @click="emit('toggleFavorite', c)"
-            >
-              {{ startIndex + i + 1 }}
-            </button>
-          </td>
-          <td v-else class="px-2 py-2 text-right text-xs text-slate-400 tabular-nums">
-            {{ startIndex + i + 1 }}
-          </td>
-          <td class="max-w-[22rem] px-3 py-2">
-            <div class="truncate font-medium text-slate-800" :title="c.title">
-              {{ c.title }}
-            </div>
-            <div class="truncate text-xs text-slate-400" :title="c.artist">
-              {{ c.artist }}
-            </div>
-          </td>
-          <td class="px-2 py-2 text-center">
+            <!-- 番号。お気に入り機能を使えるユーザーには、お気に入りの切り替えボタンになる -->
+            <template v-if="col.id === 'index'">
+              <button
+                v-if="favorites"
+                type="button"
+                class="min-w-7 cursor-pointer rounded px-1.5 py-0.5 text-right transition disabled:cursor-wait"
+                :class="
+                  isFavorite(c)
+                    ? 'bg-master font-bold text-white hover:opacity-80'
+                    : 'text-slate-400 hover:bg-master/10 hover:text-master'
+                "
+                :aria-pressed="isFavorite(c)"
+                :aria-label="`${c.title} (${c.diff}) をお気に入り${isFavorite(c) ? 'から外す' : 'に登録する'}`"
+                :title="isFavorite(c) ? 'お気に入りから外す' : 'お気に入りに登録する'"
+                :disabled="pendingFavorites.has(favoriteKey(c.id, c.diff))"
+                @click="emit('toggleFavorite', c)"
+              >
+                {{ startIndex + i + 1 }}
+              </button>
+              <template v-else>{{ startIndex + i + 1 }}</template>
+            </template>
+
+            <template v-else-if="col.id === 'title'">
+              <div class="truncate font-medium text-slate-800" :title="c.title">
+                {{ c.title }}
+              </div>
+              <div class="truncate text-xs text-slate-400" :title="c.artist">
+                {{ c.artist }}
+              </div>
+            </template>
+
             <span
-              class="inline-block rounded px-2 py-0.5 text-xs font-bold text-white"
+              v-else-if="col.id === 'diff'"
+              class="inline-block rounded px-2 py-0.5 text-xs font-bold whitespace-nowrap text-white"
               :class="c.diff === 'ULT' ? 'bg-slate-900 ring-1 ring-rose-500' : 'bg-master'"
             >
               {{ c.diff }} {{ levelLabel(c.level) }}
             </span>
-          </td>
-          <td
-            class="px-2 py-2 text-center tabular-nums"
-            :class="
-              !c.const
-                ? 'text-slate-400'
-                : c.isConstUnknown
-                  ? 'italic text-rose-600'
-                  : 'text-slate-600'
-            "
-            :title="c.const && c.isConstUnknown ? '譜面定数は未確定です' : ''"
-          >
-            {{ c.const ? c.const.toFixed(1) : '?' }}
-          </td>
-          <td class="px-2 py-2 text-center text-xs text-slate-500 whitespace-nowrap">
-            {{ c.genre }}
-          </td>
-          <td class="px-2 py-2 text-center tabular-nums text-slate-600">
-            {{ c.bpm ? c.bpm : '—' }}
-          </td>
-          <td class="px-2 py-2 text-center tabular-nums text-slate-600">
-            {{ formatDuration(c.videoLengthSec) }}
-          </td>
-          <td class="px-2 py-2 text-right tabular-nums">
-            <template v-if="scoreEnabled">
-              <div class="font-semibold text-slate-800">
-                {{ c.played ? c.score.toLocaleString() : '—' }}
-              </div>
-              <div v-if="c.played" class="text-xs" :class="rankClass(scoreRank(c.score))">
-                {{ scoreRank(c.score) }}
-              </div>
-              <div
-                v-if="c.masterOp != null || c.ultimaOp != null"
-                class="text-[11px] font-semibold"
-                title="単曲 OVER POWER / 理論値"
-              >
-                <!-- MASTER と ULTIMA が両方ある曲: 3 ブロック (OP値 / 理論値) -->
-                <template v-if="c.hasMaster && c.hasUltima">
-                  <div class="flex items-center justify-end gap-1">
-                    <!-- ブロック1: OP 値 (低いほうに打消し線・薄い文字) -->
-                    <div class="flex flex-col items-end">
-                      <span
-                        class="text-master"
-                        :class="isLower(c.masterOp, c.ultimaOp) ? 'line-through opacity-40' : ''"
-                      >
-                        {{ opStr(c.masterOp) }}
-                      </span>
-                      <span
-                        class="text-slate-900"
-                        :class="isLower(c.ultimaOp, c.masterOp) ? 'line-through opacity-40' : ''"
-                      >
-                        {{ opStr(c.ultimaOp) }}
-                      </span>
-                    </div>
-                    <!-- ブロック2: / (上下中央・縦に引き延ばす) -->
-                    <span class="inline-block scale-y-[2.2] leading-none text-slate-400">/</span>
-                    <!-- ブロック3: 理論値 (低いほうに打消し線・薄い文字) -->
-                    <div class="flex flex-col items-start">
-                      <span
-                        class="text-master"
-                        :class="
-                          isLower(c.masterTheoreticalOp, c.ultimaTheoreticalOp)
-                            ? 'line-through opacity-40'
-                            : ''
-                        "
-                      >
-                        {{ opStr(c.masterTheoreticalOp) }}
-                      </span>
-                      <span
-                        class="text-slate-900"
-                        :class="
-                          isLower(c.ultimaTheoreticalOp, c.masterTheoreticalOp)
-                            ? 'line-through opacity-40'
-                            : ''
-                        "
-                      >
-                        {{ opStr(c.ultimaTheoreticalOp) }}
-                      </span>
-                    </div>
-                  </div>
-                </template>
-                <!-- ULTIMA のみ (念のため) -->
-                <template v-else-if="c.hasUltima">
-                  <div class="text-slate-900">
-                    {{ opStr(c.ultimaOp) }} / {{ opStr(c.ultimaTheoreticalOp) }}
-                  </div>
-                </template>
-                <!-- MASTER のみ -->
-                <template v-else>
-                  <div class="text-master">
-                    {{ opStr(c.masterOp) }} / {{ opStr(c.masterTheoreticalOp) }}
-                  </div>
-                </template>
-              </div>
+
+            <template v-else-if="col.id === 'const'">
+              {{ c.const ? c.const.toFixed(1) : '?' }}
             </template>
-            <span v-else class="text-xs text-slate-300">—</span>
-          </td>
-          <td class="px-2 py-2 text-center">
+
+            <template v-else-if="col.id === 'genre'">{{ c.genre }}</template>
+
+            <template v-else-if="col.id === 'bpm'">{{ c.bpm ? c.bpm : '—' }}</template>
+
+            <template v-else-if="col.id === 'video'">
+              {{ formatDuration(c.videoLengthSec) }}
+            </template>
+
+            <template v-else-if="col.id === 'score'">
+              <template v-if="scoreEnabled">
+                <div class="font-semibold text-slate-800">
+                  {{ c.played ? c.score.toLocaleString() : '—' }}
+                </div>
+                <div v-if="c.played" class="text-xs" :class="rankClass(scoreRank(c.score))">
+                  {{ scoreRank(c.score) }}
+                </div>
+                <div
+                  v-if="c.masterOp != null || c.ultimaOp != null"
+                  class="text-[11px] font-semibold"
+                  title="単曲 OVER POWER / 理論値"
+                >
+                  <!-- MASTER と ULTIMA が両方ある曲: 3 ブロック (OP値 / 理論値) -->
+                  <template v-if="c.hasMaster && c.hasUltima">
+                    <div class="flex items-center justify-end gap-1">
+                      <!-- ブロック1: OP 値 (低いほうに打消し線・薄い文字) -->
+                      <div class="flex flex-col items-end">
+                        <span
+                          class="text-master"
+                          :class="isLower(c.masterOp, c.ultimaOp) ? 'line-through opacity-40' : ''"
+                        >
+                          {{ opStr(c.masterOp) }}
+                        </span>
+                        <span
+                          class="text-slate-900"
+                          :class="isLower(c.ultimaOp, c.masterOp) ? 'line-through opacity-40' : ''"
+                        >
+                          {{ opStr(c.ultimaOp) }}
+                        </span>
+                      </div>
+                      <!-- ブロック2: / (上下中央・縦に引き延ばす) -->
+                      <span class="inline-block scale-y-[2.2] leading-none text-slate-400">/</span>
+                      <!-- ブロック3: 理論値 (低いほうに打消し線・薄い文字) -->
+                      <div class="flex flex-col items-start">
+                        <span
+                          class="text-master"
+                          :class="
+                            isLower(c.masterTheoreticalOp, c.ultimaTheoreticalOp)
+                              ? 'line-through opacity-40'
+                              : ''
+                          "
+                        >
+                          {{ opStr(c.masterTheoreticalOp) }}
+                        </span>
+                        <span
+                          class="text-slate-900"
+                          :class="
+                            isLower(c.ultimaTheoreticalOp, c.masterTheoreticalOp)
+                              ? 'line-through opacity-40'
+                              : ''
+                          "
+                        >
+                          {{ opStr(c.ultimaTheoreticalOp) }}
+                        </span>
+                      </div>
+                    </div>
+                  </template>
+                  <!-- ULTIMA のみ (念のため) -->
+                  <template v-else-if="c.hasUltima">
+                    <div class="text-slate-900">
+                      {{ opStr(c.ultimaOp) }} / {{ opStr(c.ultimaTheoreticalOp) }}
+                    </div>
+                  </template>
+                  <!-- MASTER のみ -->
+                  <template v-else>
+                    <div class="text-master">
+                      {{ opStr(c.masterOp) }} / {{ opStr(c.masterTheoreticalOp) }}
+                    </div>
+                  </template>
+                </div>
+              </template>
+              <span v-else class="text-xs text-slate-300">—</span>
+            </template>
+
             <span
+              v-else-if="col.id === 'lamp'"
               class="inline-block rounded px-1.5 py-0.5 text-xs font-bold"
               :class="lampClass(lampLabel(c))"
             >
               {{ scoreEnabled ? lampLabel(c) : '-' }}
             </span>
+
+            <template v-else-if="col.id === 'statMax'">
+              <div class="font-semibold text-amber-600">{{ fmtRate(maxRate(c)) }}</div>
+              <div v-if="c.statMaxCount != null" class="text-[11px] text-slate-400">
+                {{ fmtCount(c.statMaxCount) }}人
+              </div>
+            </template>
+
+            <template v-else-if="col.id === 'statAj'">
+              <div class="font-semibold text-yellow-600">{{ fmtRate(ajRate(c)) }}</div>
+              <div v-if="c.statAjCount != null" class="text-[11px] text-slate-400">
+                {{ fmtCount(c.statAjCount) }}人
+              </div>
+            </template>
+
+            <template v-else-if="col.id === 'sdvxLink'">
+              <a
+                v-if="c.sdvxLink"
+                :href="c.sdvxLink"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-lg text-amber-400 transition hover:text-amber-500"
+                title="譜面保管所 (sdvx.in)"
+                >★</a
+              >
+              <span v-else class="text-slate-200">★</span>
+            </template>
+
+            <template v-else-if="col.id === 'videoLink'">
+              <a
+                v-if="c.videoUrl"
+                :href="c.videoUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-lg text-rose-400 transition hover:text-rose-500"
+                title="譜面動画"
+                >★</a
+              >
+              <span v-else class="text-slate-200">★</span>
+            </template>
           </td>
-          <td
-            class="px-2 py-2 text-right tabular-nums"
-            :title="
-              c.statMaxCount != null
-                ? `${fmtCount(c.statMaxCount)} / ${fmtCount(c.statPlayCount)} 人`
-                : ''
-            "
-          >
-            <div class="font-semibold text-amber-600">{{ fmtRate(maxRate(c)) }}</div>
-            <div v-if="c.statMaxCount != null" class="text-[11px] text-slate-400">
-              {{ fmtCount(c.statMaxCount) }}人
-            </div>
-          </td>
-          <td
-            class="px-2 py-2 text-right tabular-nums"
-            :title="
-              c.statAjCount != null
-                ? `${fmtCount(c.statAjCount)} / ${fmtCount(c.statPlayCount)} 人`
-                : ''
-            "
-          >
-            <div class="font-semibold text-yellow-600">{{ fmtRate(ajRate(c)) }}</div>
-            <div v-if="c.statAjCount != null" class="text-[11px] text-slate-400">
-              {{ fmtCount(c.statAjCount) }}人
-            </div>
-          </td>
-          <td class="px-2 py-2 text-center">
-            <a
-              v-if="c.sdvxLink"
-              :href="c.sdvxLink"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-lg text-amber-400 transition hover:text-amber-500"
-              title="譜面保管所 (sdvx.in)"
-              >★</a
-            >
-            <span v-else class="text-slate-200">★</span>
-          </td>
-          <td class="px-2 py-2 text-center">
-            <a
-              v-if="c.videoUrl"
-              :href="c.videoUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-lg text-rose-400 transition hover:text-rose-500"
-              title="譜面動画"
-              >★</a
-            >
-            <span v-else class="text-slate-200">★</span>
-          </td>
+          <td v-if="needsFiller" aria-hidden="true"></td>
         </tr>
         <tr v-if="charts.length === 0">
-          <td colspan="13" class="px-4 py-12 text-center text-slate-400">
+          <td
+            :colspan="cols.length + (needsFiller ? 1 : 0)"
+            class="px-4 py-12 text-center text-slate-400"
+          >
             条件に一致する譜面がありません。
           </td>
         </tr>

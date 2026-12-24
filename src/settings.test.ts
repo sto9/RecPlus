@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import { defaultColumns } from './columns'
 import { defaultFilterState } from './filters'
 import { defaultSettings, parseSettings } from './settings'
 
@@ -25,6 +26,22 @@ describe('parseSettings', () => {
     // 保存に無いジャンルは既定値 (表示) のまま
     expect(settings.filter.genres).toEqual({ ...defaultFilterState().genres, niconico: false })
     expect(settings.sort).toEqual({ key: 'score', dir: 'asc' })
+  })
+
+  it('列の設定を復元する。保存に無ければ既定 (列の設定が無かった頃の保存データ)', () => {
+    expect(parseSettings({ version: 2, userId: 'nullmn' }).columns).toEqual(defaultColumns())
+    const columns = parseSettings({
+      version: 2,
+      columns: [
+        { id: 'score', visible: true, width: 160 },
+        { id: 'genre', visible: false, width: null },
+      ],
+    }).columns
+    expect(columns.slice(0, 2)).toEqual([
+      { id: 'score', visible: true, width: 160 },
+      { id: 'genre', visible: false, width: null },
+    ])
+    expect(columns).toHaveLength(defaultColumns().length)
   })
 
   it('旧形式 (取得元の切り替えあり) からは chunisupport の ID だけを引き継ぐ', () => {

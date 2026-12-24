@@ -18,9 +18,13 @@ ChuniRandomTool のデザイン・絞り込みを参考に、Vue 3 + TypeScript 
 - 該当譜面を **すべて** 表示(50 件ごとにページング)
 - 各行に **譜面保管所(★ → sdvx.in)** と **譜面動画(★ → 動画 URL)** のリンク
 - 譜面ごとの MAX 率 / AJ 率(chunisupport の統計)
+- **表示設定**(フッターの「表示設定」から開く。`#/settings`)
+  - 一覧の列ごとに、表示 / 非表示・並び順(ドラッグまたは ▲▼)・幅(スライダー、またはプレビューの見出しの右端をドラッグ)を変えられる
+  - 設定はブラウザに保存される。「初期設定に戻す」で元に戻る
 - **お気に入り**(知り合い向け。API のホワイトリストに入っているユーザー ID を入力したときだけ有効)
   - 一覧の番号(#)をクリックすると、その譜面をお気に入りに登録 / 解除する(すぐに API へ保存される)
   - 詳細フィルタの一番下に紫色のセクションが出て、「お気に入りのみ表示」で絞り込める
+  - プレイヤー名の右に紫色の認証バッジが付く
 
 ## 公開先
 
@@ -55,11 +59,14 @@ src/
 ├── charts.ts       # 全曲データ + ユーザーデータ → 表示用の譜面一覧 (Chart[])
 ├── filters.ts      # 絞り込み、OVER POWER の計算、表示用ヘルパー
 ├── favorites.ts    # お気に入り (譜面単位。知り合い向け)
+├── columns.ts      # 一覧の列の定義と設定 (表示・並び順・幅)
+├── view.ts         # 画面の切り替え (一覧 / 表示設定。URL のハッシュ)
 ├── sort.ts         # 並べ替え
 ├── settings.ts     # 設定の永続化 (localStorage)
 ├── types.ts
 ├── App.vue         # 状態の保持と各コンポーネントの配置
-└── components/     # UserPanel / FilterPanel / ResultTable / Pagination
+└── components/     # UserPanel / FilterPanel / ResultTable / Pagination / ColumnSettings
+public/             # ファビコン (favicon.svg が元。ico と apple-touch-icon.png はそこから作った画像)
 worker/index.ts     # 静的アセットの配信、旧 URL のリダイレクト
 docs/index.html     # 旧 GitHub Pages 版の移転案内
 ```
