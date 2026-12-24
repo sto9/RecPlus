@@ -1,11 +1,9 @@
 <script setup lang="ts">
 // 表示設定: 一覧の列について、表示するか・並び順・幅を変える。
-// 下のリストで操作すると、上のプレビュー (実際の一覧と同じ表) にすぐ反映される。
+// 表示・並び順は下のリストで、幅は上のプレビュー (実際の一覧と同じ表) の見出しの右端をドラッグして変える。
 import { computed, ref } from 'vue'
 import {
   clampWidth,
-  COLUMN_WIDTH_MAX,
-  COLUMN_WIDTH_MIN,
   columnDef,
   defaultColumns,
   isDefaultColumns,
@@ -108,7 +106,7 @@ function startDrag(event: PointerEvent, id: ColumnId) {
       <h3 class="mb-2 px-1 text-sm font-bold text-slate-700">
         プレビュー
         <span class="ml-2 text-xs font-normal text-slate-400">
-          見出しの右端をドラッグしても幅を変えられます
+          見出しの右端をドラッグすると幅を変えられます
         </span>
       </h3>
       <ResultTable
@@ -166,35 +164,24 @@ function startDrag(event: PointerEvent, id: ColumnId) {
             </span>
           </label>
 
-          <!-- 幅 -->
-          <div class="flex shrink-0 items-center gap-2" :class="!col.visible && 'opacity-50'">
+          <!-- 幅 (変更はプレビューの見出しの右端をドラッグ。ここは現在の値と、自動に戻すボタンだけ) -->
+          <div
+            class="flex w-36 shrink-0 items-center justify-end gap-2 text-xs"
+            :class="!col.visible && 'opacity-50'"
+          >
+            <span class="tabular-nums text-slate-500" data-testid="column-width">
+              幅: {{ col.width === null ? '自動' : `${col.width}px` }}
+            </span>
             <button
+              v-if="col.width !== null"
               type="button"
-              class="rounded-md px-2 py-1 text-xs font-semibold transition"
-              :class="
-                col.width === null
-                  ? 'bg-accent-600 text-white'
-                  : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-              "
-              :aria-pressed="col.width === null"
-              title="内容に合わせて幅を決める"
+              class="rounded-md bg-slate-100 px-2 py-1 font-semibold text-slate-500 transition hover:bg-slate-200"
+              :aria-label="`${label(col.id)} の幅を自動に戻す`"
+              title="内容に合わせた幅に戻す"
               @click="update(i, { width: null })"
             >
-              自動
+              自動に戻す
             </button>
-            <input
-              type="range"
-              class="w-28 accent-accent-600 sm:w-40"
-              :min="COLUMN_WIDTH_MIN"
-              :max="COLUMN_WIDTH_MAX"
-              step="4"
-              :value="col.width ?? columnDef(col.id).suggestedWidth"
-              :aria-label="`${label(col.id)} の幅`"
-              @input="setWidth(col.id, Number(($event.target as HTMLInputElement).value))"
-            />
-            <span class="w-14 text-right text-xs tabular-nums text-slate-500">
-              {{ col.width === null ? '自動' : `${col.width}px` }}
-            </span>
           </div>
 
           <!-- 上下ボタン (キーボード操作用) -->
@@ -223,7 +210,8 @@ function startDrag(event: PointerEvent, id: ColumnId) {
         </li>
       </ol>
       <p class="mt-2 text-[11px] text-slate-400">
-        ⠿ をドラッグ（または ▲▼）で並べ替え、チェックで表示 / 非表示、スライダーで幅を変更します。
+        ⠿ をドラッグ（または ▲▼）で並べ替え、チェックで表示 /
+        非表示を切り替えます。幅はプレビューの見出しの右端をドラッグして変更します。
       </p>
     </div>
   </div>

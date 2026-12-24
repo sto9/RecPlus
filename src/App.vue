@@ -347,7 +347,7 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange))
       <a
         :href="view === 'settings' ? '#/' : SETTINGS_HASH"
         class="underline decoration-slate-300 underline-offset-2 hover:text-slate-600"
-        >{{ view === 'settings' ? '一覧に戻る' : '表示設定' }}</a
+        >{{ view === 'settings' ? '一覧に戻る' : '表示設定（玄人向け）' }}</a
       >
     </footer>
   </div>

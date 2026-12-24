@@ -28,36 +28,32 @@ export interface ColumnDef {
   /** 見出しをクリックして並べ替えられる列 */
   sortKey?: SortKey
   align: 'left' | 'center' | 'right'
-  /** 幅を「自動」から手動に切り替えたときの初期値 (px)。自動のときのおおよその幅 */
-  suggestedWidth: number
 }
 
 export const COLUMN_DEFS: readonly ColumnDef[] = [
-  { id: 'index', label: '#', name: '番号 (#)', align: 'right', suggestedWidth: 44 },
+  { id: 'index', label: '#', name: '番号 (#)', align: 'right' },
   {
     id: 'title',
     label: '曲名 / アーティスト',
     sortKey: 'title',
     align: 'left',
-    suggestedWidth: 320,
   },
-  { id: 'diff', label: '難易度', sortKey: 'diff', align: 'center', suggestedWidth: 96 },
-  { id: 'const', label: '定数', sortKey: 'const', align: 'center', suggestedWidth: 64 },
-  { id: 'genre', label: 'ジャンル', sortKey: 'genre', align: 'center', suggestedWidth: 120 },
-  { id: 'bpm', label: 'BPM', sortKey: 'bpm', align: 'center', suggestedWidth: 64 },
-  { id: 'video', label: '動画長', sortKey: 'video', align: 'center', suggestedWidth: 72 },
-  { id: 'score', label: 'スコア / OP', sortKey: 'score', align: 'right', suggestedWidth: 128 },
-  { id: 'lamp', label: 'ランプ', sortKey: 'lamp', align: 'center', suggestedWidth: 72 },
-  { id: 'statMax', label: 'MAX率', sortKey: 'statMax', align: 'right', suggestedWidth: 80 },
-  { id: 'statAj', label: 'AJ率', sortKey: 'statAj', align: 'right', suggestedWidth: 80 },
+  { id: 'diff', label: '難易度', sortKey: 'diff', align: 'center' },
+  { id: 'const', label: '定数', sortKey: 'const', align: 'center' },
+  { id: 'genre', label: 'ジャンル', sortKey: 'genre', align: 'center' },
+  { id: 'bpm', label: 'BPM', sortKey: 'bpm', align: 'center' },
+  { id: 'video', label: '動画長', sortKey: 'video', align: 'center' },
+  { id: 'score', label: 'スコア / OP', sortKey: 'score', align: 'right' },
+  { id: 'lamp', label: 'ランプ', sortKey: 'lamp', align: 'center' },
+  { id: 'statMax', label: 'MAX率', sortKey: 'statMax', align: 'right' },
+  { id: 'statAj', label: 'AJ率', sortKey: 'statAj', align: 'right' },
   {
     id: 'sdvxLink',
     label: '保管所',
     name: '保管所へのリンク',
     align: 'center',
-    suggestedWidth: 64,
   },
-  { id: 'videoLink', label: '動画', name: '動画へのリンク', align: 'center', suggestedWidth: 56 },
+  { id: 'videoLink', label: '動画', name: '動画へのリンク', align: 'center' },
 ]
 
 const DEF_BY_ID = new Map(COLUMN_DEFS.map((d) => [d.id, d]))
