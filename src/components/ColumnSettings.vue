@@ -183,34 +183,11 @@ function startDrag(event: PointerEvent, id: ColumnId) {
               自動に戻す
             </button>
           </div>
-
-          <!-- 上下ボタン (キーボード操作用) -->
-          <div class="flex shrink-0 gap-1">
-            <button
-              type="button"
-              class="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-30"
-              :disabled="i === 0"
-              :aria-label="`${label(col.id)} を前へ`"
-              title="前へ"
-              @click="move(i, i - 1)"
-            >
-              ▲
-            </button>
-            <button
-              type="button"
-              class="rounded px-1.5 py-1 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:opacity-30"
-              :disabled="i === columns.length - 1"
-              :aria-label="`${label(col.id)} を後ろへ`"
-              title="後ろへ"
-              @click="move(i, i + 1)"
-            >
-              ▼
-            </button>
-          </div>
         </li>
       </ol>
       <p class="mt-2 text-[11px] text-slate-400">
-        ⠿ をドラッグ（または ▲▼）で並べ替え、チェックで表示 /
+        ⠿ をドラッグして並べ替え、チェックで表示 /
+        非表示を切り替えます。幅はプレビューの見出しの右端をドラッグして変更します。
         非表示を切り替えます。幅はプレビューの見出しの右端をドラッグして変更します。
       </p>
     </div>
