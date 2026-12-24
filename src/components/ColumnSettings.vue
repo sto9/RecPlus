@@ -185,11 +185,6 @@ function startDrag(event: PointerEvent, id: ColumnId) {
           </div>
         </li>
       </ol>
-      <p class="mt-2 text-[11px] text-slate-400">
-        ⠿ をドラッグして並べ替え、チェックで表示 /
-        非表示を切り替えます。幅はプレビューの見出しの右端をドラッグして変更します。
-        非表示を切り替えます。幅はプレビューの見出しの右端をドラッグして変更します。
-      </p>
     </div>
   </div>
 </template>
