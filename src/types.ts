@@ -30,8 +30,10 @@ export interface ChartData extends ChartStats {
   is_const_unknown: number
   /** 譜面保管所(sdvx.in)へのリンク */
   sdvxLink?: string
-  /** 譜面動画(YouTube 等)へのリンク */
+  /** 譜面動画(YouTube 等)へのリンク。9.0 倍速 (無ければ 8.0 倍速など) */
   videoUrl?: string
+  /** 8.0 倍速の譜面動画へのリンク */
+  videoUrl8?: string
 }
 
 /** 難易度キー。本ツールでは MAS / ULT のみ扱う。 */
@@ -53,6 +55,8 @@ export interface AllSongsResponse {
 
 export interface VideoEntry {
   videoUrl: string
+  /** 8.0 倍速の動画 (無い譜面には項目ごと無い) */
+  videoUrl8?: string
   videoLengthSec?: number
 }
 
@@ -140,6 +144,7 @@ export interface Chart extends ChartStats {
   hasUltima: boolean
   sdvxLink?: string
   videoUrl?: string
+  videoUrl8?: string
   // ユーザースコア (未取得・未プレイ時は played=false)
   score: number
   isFullcombo: boolean

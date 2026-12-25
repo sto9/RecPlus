@@ -16,6 +16,7 @@ export const COLUMN_IDS = [
   'statAj',
   'sdvxLink',
   'videoLink',
+  'videoLink8',
 ] as const
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
@@ -28,6 +29,8 @@ export interface ColumnDef {
   /** 見出しをクリックして並べ替えられる列 */
   sortKey?: SortKey
   align: 'left' | 'center' | 'right'
+  /** 既定では表示しない列 (表示設定で足す列)。無ければ既定で表示 */
+  hiddenByDefault?: boolean
 }
 
 export const COLUMN_DEFS: readonly ColumnDef[] = [
@@ -54,6 +57,13 @@ export const COLUMN_DEFS: readonly ColumnDef[] = [
     align: 'center',
   },
   { id: 'videoLink', label: '動画', name: '動画へのリンク', align: 'center' },
+  {
+    id: 'videoLink8',
+    label: '動画8.0',
+    name: '動画へのリンク (8.0 倍速)',
+    align: 'center',
+    hiddenByDefault: true,
+  },
 ]
 
 const DEF_BY_ID = new Map(COLUMN_DEFS.map((d) => [d.id, d]))
@@ -73,9 +83,13 @@ export interface ColumnSetting {
   width: number | null
 }
 
-/** 既定の設定 (全列を表示、定義順、幅は自動) */
+function defaultSetting(def: ColumnDef): ColumnSetting {
+  return { id: def.id, visible: !def.hiddenByDefault, width: null }
+}
+
+/** 既定の設定 (定義順、幅は自動。hiddenByDefault の列だけ非表示) */
 export function defaultColumns(): ColumnSetting[] {
-  return COLUMN_DEFS.map((d) => ({ id: d.id, visible: true, width: null }))
+  return COLUMN_DEFS.map(defaultSetting)
 }
 
 /** 列幅を範囲に収めた整数にする。数値でなければ null (自動) */
@@ -100,7 +114,7 @@ export function parseColumns(saved: unknown): ColumnSetting[] {
     columns.push({ id, visible: item.visible !== false, width: clampWidth(item.width) })
   }
   for (const def of COLUMN_DEFS) {
-    if (!seen.has(def.id)) columns.push({ id: def.id, visible: true, width: null })
+    if (!seen.has(def.id)) columns.push(defaultSetting(def))
   }
   return columns.some((c) => c.visible) ? columns : defaultColumns()
 }
@@ -118,6 +132,9 @@ export function moveColumn(columns: ColumnSetting[], from: number, to: number): 
 export function isDefaultColumns(columns: ColumnSetting[]): boolean {
   return (
     columns.length === COLUMN_DEFS.length &&
-    columns.every((c, i) => c.id === COLUMN_DEFS[i]!.id && c.visible && c.width === null)
+    columns.every((c, i) => {
+      const def = COLUMN_DEFS[i]!
+      return c.id === def.id && c.visible === !def.hiddenByDefault && c.width === null
+    })
   )
 }

@@ -389,6 +389,19 @@ function rankClass(rank: string): string {
               >
               <span v-else class="text-slate-200">★</span>
             </template>
+
+            <template v-else-if="col.id === 'videoLink8'">
+              <a
+                v-if="c.videoUrl8"
+                :href="c.videoUrl8"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-lg text-sky-400 transition hover:text-sky-500"
+                title="譜面動画 (8.0 倍速)"
+                >★</a
+              >
+              <span v-else class="text-slate-200">★</span>
+            </template>
           </td>
           <td v-if="needsFiller" aria-hidden="true"></td>
         </tr>

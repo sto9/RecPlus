@@ -80,7 +80,11 @@ describe('mergeSongData', () => {
   const videos = {
     id1: {
       sdvxId: '01046',
-      MAS: { videoUrl: 'https://www.youtube.com/watch?v=aaa', videoLengthSec: 133 },
+      MAS: {
+        videoUrl: 'https://www.youtube.com/watch?v=aaa',
+        videoLengthSec: 133,
+        videoUrl8: 'https://www.youtube.com/watch?v=aaa8',
+      },
       ULT: { videoUrl: 'https://www.youtube.com/watch?v=bbb', videoLengthSec: 133 },
     },
   }
@@ -101,10 +105,13 @@ describe('mergeSongData', () => {
       level: 13,
       sdvxLink: 'https://sdvx.in/chunithm/_/viewer.php?id=01046&diff=mst',
       videoUrl: 'https://www.youtube.com/watch?v=aaa',
+      videoUrl8: 'https://www.youtube.com/watch?v=aaa8',
       statPlayCount: 100,
       statMaxCount: 1,
       statAjCount: 6,
     })
+    // 8.0 倍速の動画が無い譜面には videoUrl8 を付けない
+    expect(merged[0].data.ULT).not.toHaveProperty('videoUrl8')
     expect(merged[0].data.ULT).toMatchObject({
       sdvxLink: 'https://sdvx.in/chunithm/_/viewer.php?id=01046&diff=ult',
       videoUrl: 'https://www.youtube.com/watch?v=bbb',

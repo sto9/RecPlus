@@ -108,7 +108,7 @@ export function parseStatsCsv(csv: string): StatsMap {
 /**
  * 全曲データに動画情報と統計をマージした新しい配列を返す (元の配列は変更しない)。
  * - meta.videoLengthSec: MAS の動画長 (無ければ ULT のもの)
- * - data.MAS / data.ULT: sdvxLink, videoUrl, 統計 (stat*)
+ * - data.MAS / data.ULT: sdvxLink, videoUrl, videoUrl8, 統計 (stat*)
  */
 export function mergeSongData(
   songs: Song[],
@@ -130,7 +130,10 @@ export function mergeSongData(
       if (bundle) {
         merged.sdvxLink = sdvxChartUrl(bundle.sdvxId, diff)
         const video = bundle[diff]
-        if (video) merged.videoUrl = video.videoUrl
+        if (video) {
+          merged.videoUrl = video.videoUrl
+          if (video.videoUrl8) merged.videoUrl8 = video.videoUrl8
+        }
       }
       const stat = stats?.get(`${song.meta.id}__${diff}`)
       if (stat) Object.assign(merged, stat)

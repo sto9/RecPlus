@@ -87,9 +87,7 @@ function startDrag(event: PointerEvent, id: ColumnId) {
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 class="text-base font-bold text-slate-800">表示設定</h2>
-          <p class="mt-1 text-xs text-slate-500">
-            一覧に表示する列・並び順・幅を変更できます。
-          </p>
+          <p class="mt-1 text-xs text-slate-500">一覧に表示する列・並び順・幅を変更できます。</p>
         </div>
         <button
           type="button"

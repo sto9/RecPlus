@@ -51,6 +51,7 @@ export function buildCharts(songs: Song[], userRecords: UserRecord[] | null): Ch
         hasUltima,
         sdvxLink: data.sdvxLink,
         videoUrl: data.videoUrl,
+        videoUrl8: data.videoUrl8,
         statPlayCount: data.statPlayCount,
         statMaxCount: data.statMaxCount,
         statAjCount: data.statAjCount,

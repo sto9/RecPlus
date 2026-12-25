@@ -36,6 +36,7 @@ vp run deploy       # ビルドして deploy(ユーザーに頼まれたとき�
 - `src/favorites.ts` … お気に入り(譜面単位。キーは `楽曲ID:難易度`)。API とのやり取りは `api.ts` の `fetchFavorites` / `saveFavorite`。
 - `src/columns.ts` … 一覧の列の定義(`COLUMN_DEFS`)と、ユーザーの設定(表示・並び順・幅。`ColumnSetting[]`)。
   `ResultTable.vue` はこの設定の順に列を描く。**列を足すときは `COLUMN_DEFS` と `ResultTable.vue` のセルの両方に足す**。
+  既定で表示しない列(8.0 倍速の動画へのリンク `videoLink8`)は `hiddenByDefault: true` を付ける。
 - `src/view.ts` … 画面の切り替え(一覧 / 表示設定)。vue-router は使わず、URL のハッシュ(`#/settings`)で持つ。
 - `src/sort.ts` / `src/settings.ts` … 並べ替え / localStorage への保存(保存形式を変えるときは `STORAGE_VERSION` と `parseSettings` を直す)。
 - `src/App.vue` … 状態を持ち、`components/`(UserPanel / FilterPanel / ResultTable / Pagination / ColumnSettings)を並べる。

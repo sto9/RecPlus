@@ -13,10 +13,11 @@ import {
 const ids = (cols: { id: string }[]) => cols.map((c) => c.id)
 
 describe('defaultColumns', () => {
-  it('全列を定義順に、表示・幅は自動で返す', () => {
+  it('全列を定義順に、幅は自動で返す。8.0 倍速の動画の列だけ非表示', () => {
     const cols = defaultColumns()
     expect(ids(cols)).toEqual([...COLUMN_IDS])
-    expect(cols.every((c) => c.visible && c.width === null)).toBe(true)
+    expect(cols.every((c) => c.width === null)).toBe(true)
+    expect(ids(cols.filter((c) => !c.visible))).toEqual(['videoLink8'])
     expect(isDefaultColumns(cols)).toBe(true)
   })
 })
@@ -43,7 +44,9 @@ describe('parseColumns', () => {
     expect(ids(cols)).toHaveLength(COLUMN_IDS.length)
     expect(new Set(ids(cols)).size).toBe(COLUMN_IDS.length)
     expect(ids(cols).slice(3, 5)).toEqual(['index', 'diff'])
-    expect(cols.slice(3).every((c) => c.visible && c.width === null)).toBe(true)
+    expect(cols.slice(3).every((c) => c.width === null)).toBe(true)
+    // 既定で非表示の列 (保存後に増えた列を含む) は非表示のまま足す
+    expect(ids(cols.filter((c) => !c.visible))).toEqual(['genre', 'videoLink8'])
     expect(isDefaultColumns(cols)).toBe(false)
   })
 
@@ -70,6 +73,12 @@ describe('parseColumns', () => {
     const allHidden = defaultColumns().map((c) => ({ ...c, visible: false }))
     expect(parseColumns(allHidden)).toEqual(defaultColumns())
   })
+
+  it('既定で非表示の列も、表示にした設定は復元する', () => {
+    const cols = parseColumns([{ id: 'videoLink8', visible: true, width: null }])
+    expect(cols[0]).toEqual({ id: 'videoLink8', visible: true, width: null })
+    expect(isDefaultColumns(cols)).toBe(false)
+  })
 })
 
 describe('moveColumn', () => {
@@ -77,7 +86,7 @@ describe('moveColumn', () => {
     const cols = defaultColumns()
     expect(ids(moveColumn(cols, 0, 2)).slice(0, 3)).toEqual(['title', 'diff', 'index'])
     expect(ids(moveColumn(cols, 2, 0)).slice(0, 3)).toEqual(['diff', 'index', 'title'])
-    expect(ids(moveColumn(cols, 12, 0))[0]).toBe('videoLink')
+    expect(ids(moveColumn(cols, 13, 0))[0]).toBe('videoLink8')
     expect(ids(cols)).toEqual([...COLUMN_IDS])
   })
 
@@ -86,7 +95,7 @@ describe('moveColumn', () => {
     for (const [from, to] of [
       [3, 3],
       [-1, 2],
-      [2, 13],
+      [2, 14],
     ] as const) {
       expect(ids(moveColumn(cols, from, to))).toEqual([...COLUMN_IDS])
     }
